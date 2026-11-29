@@ -19,5 +19,13 @@ namespace LendingSystem.Interfaces
 
         void Deactivate(int customerId);
 
+        List<Customer> SearchByName(string name, bool isActive);
+
+        bool ContactNumberExists(string contactNumber);
+
+        bool ContactNumberExists(string contactNumber, int excludeCustomerId);
+
+        List<Customer> GetByStatus(bool isActive);
+
     }
 }

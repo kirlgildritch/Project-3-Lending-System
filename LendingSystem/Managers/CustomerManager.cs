@@ -38,7 +38,7 @@ namespace LendingSystem.Managers
                 throw new ArgumentNullException(nameof(customer));
             }
 
-            if (string.IsNullOrWhiteSpace(customer.FullName))
+            if (string.IsNullOrWhiteSpace(customer.Fullname))
             {
                 throw new ArgumentException("Customer name is required.");
             }
@@ -52,7 +52,14 @@ namespace LendingSystem.Managers
             {
                 throw new ArgumentException("Contact number is required.");
             }
-
+            if (string.IsNullOrWhiteSpace(customer.EmploymentStatus))
+            {
+                throw new ArgumentException("Please select an employment status.");
+            }
+            if (customerRepository.ContactNumberExists(customer.ContactNumber))
+            {
+                throw new ArgumentException("This contact number is already registered.");
+            }
             customerRepository.Add(customer);
         }
 
@@ -68,7 +75,7 @@ namespace LendingSystem.Managers
                 throw new ArgumentException("Invalid customer ID.");
             }
 
-            if (string.IsNullOrWhiteSpace(customer.FullName))
+            if (string.IsNullOrWhiteSpace(customer.Fullname))
             {
                 throw new ArgumentException("Customer name is required.");
             }
@@ -82,7 +89,16 @@ namespace LendingSystem.Managers
             {
                 throw new ArgumentException("Contact number is required.");
             }
-
+            if (string.IsNullOrWhiteSpace(customer.EmploymentStatus))
+            {
+                throw new ArgumentException("Please select an employment status.");
+            }
+            if (customerRepository.ContactNumberExists(
+                customer.ContactNumber,
+                customer.CustomerId))
+            {
+                throw new ArgumentException("This contact number is already registered to another customer.");
+            }
             customerRepository.Update(customer);
         }
 
@@ -106,6 +122,19 @@ namespace LendingSystem.Managers
             }
 
             customerRepository.Deactivate(customerId);
+        }
+        public List<Customer> SearchCustomersByName(string name, bool isActive)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new ArgumentException("Please enter a customer name to search.");
+            }
+
+            return customerRepository.SearchByName(name.Trim(), isActive);
+        }
+        public List<Customer> GetCustomersByStatus(bool isActive)
+        {
+            return customerRepository.GetByStatus(isActive);
         }
 
 
