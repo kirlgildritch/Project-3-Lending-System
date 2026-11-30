@@ -49,6 +49,7 @@
             this.btnClear = new System.Windows.Forms.Button();
             this.cmbCustomerFilter = new System.Windows.Forms.ComboBox();
             this.lblFilter = new System.Windows.Forms.Label();
+            this.btnActiveCustomer = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.dgvCustomers)).BeginInit();
             this.SuspendLayout();
             // 
@@ -194,7 +195,7 @@
             // 
             // btnSaveCustomer
             // 
-            this.btnSaveCustomer.Location = new System.Drawing.Point(439, 495);
+            this.btnSaveCustomer.Location = new System.Drawing.Point(336, 501);
             this.btnSaveCustomer.Name = "btnSaveCustomer";
             this.btnSaveCustomer.Size = new System.Drawing.Size(124, 34);
             this.btnSaveCustomer.TabIndex = 15;
@@ -204,7 +205,7 @@
             // 
             // btnUpdate
             // 
-            this.btnUpdate.Location = new System.Drawing.Point(569, 495);
+            this.btnUpdate.Location = new System.Drawing.Point(466, 501);
             this.btnUpdate.Name = "btnUpdate";
             this.btnUpdate.Size = new System.Drawing.Size(124, 34);
             this.btnUpdate.TabIndex = 16;
@@ -214,7 +215,7 @@
             // 
             // btnDelete
             // 
-            this.btnDelete.Location = new System.Drawing.Point(699, 495);
+            this.btnDelete.Location = new System.Drawing.Point(596, 501);
             this.btnDelete.Name = "btnDelete";
             this.btnDelete.Size = new System.Drawing.Size(124, 34);
             this.btnDelete.TabIndex = 17;
@@ -224,7 +225,7 @@
             // 
             // btnClear
             // 
-            this.btnClear.Location = new System.Drawing.Point(829, 495);
+            this.btnClear.Location = new System.Drawing.Point(726, 501);
             this.btnClear.Name = "btnClear";
             this.btnClear.Size = new System.Drawing.Size(124, 34);
             this.btnClear.TabIndex = 18;
@@ -250,12 +251,23 @@
             this.lblFilter.TabIndex = 20;
             this.lblFilter.Text = "Filter:";
             // 
+            // btnActiveCustomer
+            // 
+            this.btnActiveCustomer.Location = new System.Drawing.Point(856, 501);
+            this.btnActiveCustomer.Name = "btnActiveCustomer";
+            this.btnActiveCustomer.Size = new System.Drawing.Size(124, 34);
+            this.btnActiveCustomer.TabIndex = 21;
+            this.btnActiveCustomer.Text = "Activate Customer";
+            this.btnActiveCustomer.UseVisualStyleBackColor = true;
+            this.btnActiveCustomer.Click += new System.EventHandler(this.btnActiveCustomer_Click);
+            // 
             // CustomerForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.SystemColors.GradientActiveCaption;
             this.ClientSize = new System.Drawing.Size(984, 561);
+            this.Controls.Add(this.btnActiveCustomer);
             this.Controls.Add(this.lblFilter);
             this.Controls.Add(this.cmbCustomerFilter);
             this.Controls.Add(this.btnClear);
@@ -310,5 +322,6 @@
         private System.Windows.Forms.Button btnClear;
         private System.Windows.Forms.ComboBox cmbCustomerFilter;
         private System.Windows.Forms.Label lblFilter;
+        private System.Windows.Forms.Button btnActiveCustomer;
     }
 }

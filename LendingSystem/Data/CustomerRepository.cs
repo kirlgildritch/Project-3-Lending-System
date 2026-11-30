@@ -315,26 +315,35 @@ namespace LendingSystem.Data
 
         public void Activate(int customerId)
         {
-            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            try
             {
-                connection.Open();
-
-                string query = @"
-                    UPDATE Customers
-                    SET IsActive = 1
-                    WHERE CustomerId = @CustomerId";
-
-                using (SqlCommand command = new SqlCommand(query, connection))
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
                 {
-                    command.Parameters.AddWithValue("@CustomerId", customerId);
+                    connection.Open();
 
-                    int rowsAffected = command.ExecuteNonQuery();
+                    string query = @"
+                UPDATE Customers
+                SET IsActive = 1
+                WHERE CustomerId = @CustomerId";
 
-                    if (rowsAffected == 0)
+                    using (SqlCommand command = new SqlCommand(query, connection))
                     {
-                        throw new Exception("Customer not found.");
+                        command.Parameters.AddWithValue("@CustomerId", customerId);
+
+                        int rowsAffected = command.ExecuteNonQuery();
+
+                        if (rowsAffected == 0)
+                        {
+                            throw new Exception("Customer not found.");
+                        }
                     }
                 }
+            }
+            catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627)
+            {
+                throw new Exception(
+                    "Unable to activate this customer because another active customer already uses this contact number."
+                );
             }
         }
 
@@ -395,9 +404,10 @@ namespace LendingSystem.Data
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-            SELECT COUNT(*)
-            FROM Customers
-            WHERE ContactNumber = @ContactNumber";
+                SELECT COUNT(*)
+                FROM Customers
+                WHERE ContactNumber = @ContactNumber
+                AND IsActive = 1";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
@@ -417,10 +427,11 @@ namespace LendingSystem.Data
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-            SELECT COUNT(*)
-            FROM Customers
-            WHERE ContactNumber = @ContactNumber
-            AND CustomerId != @CustomerId";
+                SELECT COUNT(*)
+                FROM Customers
+                WHERE ContactNumber = @ContactNumber
+                AND CustomerId != @CustomerId
+                AND IsActive = 1";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {

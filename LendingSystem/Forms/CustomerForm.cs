@@ -278,5 +278,51 @@ namespace LendingSystem.Forms
         {
             LoadCustomersByStatus();
         }
+
+        private void btnActiveCustomer_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (dgvCustomers.CurrentRow == null)
+                {
+                    MessageBox.Show("Please select a customer first.");
+                    return;
+                }
+
+                int customerId = Convert.ToInt32(
+                    dgvCustomers.CurrentRow.Cells["CustomerId"].Value
+                );
+
+                DialogResult result = MessageBox.Show(
+                    "Are you sure you want to activate this customer?",
+                    "Confirm Activation",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question
+                );
+
+                if (result == DialogResult.Yes)
+                {
+                    customerManager.ActivateCustomer(customerId);
+
+                    MessageBox.Show(
+                        "Customer successfully activated!",
+                        "Success",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
+
+                    LoadCustomers();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    "Activation Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+            }
+        }
     }
 }
