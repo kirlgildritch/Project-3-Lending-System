@@ -123,6 +123,22 @@ namespace LendingSystem.Managers
 
             customerRepository.Deactivate(customerId);
         }
+
+        public void ActivateCustomer(int customerId)
+        {
+            if (customerId <= 0)
+                throw new ArgumentException("Invalid customer ID.");
+
+            Customer customer = customerRepository.GetById(customerId);
+
+            if (customer == null)
+                throw new Exception("Customer does not exist.");
+
+            if (customer.IsActive)
+                throw new Exception("Customer is already active.");
+
+            customerRepository.Activate(customerId);
+        }
         public List<Customer> SearchCustomersByName(string name, bool isActive)
         {
             if (string.IsNullOrWhiteSpace(name))

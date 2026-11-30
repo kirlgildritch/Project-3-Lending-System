@@ -313,6 +313,31 @@ namespace LendingSystem.Data
             }
         }
 
+        public void Activate(int customerId)
+        {
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+
+                string query = @"
+                    UPDATE Customers
+                    SET IsActive = 1
+                    WHERE CustomerId = @CustomerId";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.AddWithValue("@CustomerId", customerId);
+
+                    int rowsAffected = command.ExecuteNonQuery();
+
+                    if (rowsAffected == 0)
+                    {
+                        throw new Exception("Customer not found.");
+                    }
+                }
+            }
+        }
+
         public List<Customer> SearchByName(string name, bool isActive)
         {
             List<Customer> customers = new List<Customer>();
