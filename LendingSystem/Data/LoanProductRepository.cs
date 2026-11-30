@@ -196,7 +196,7 @@ namespace LendingSystem.Data
 
                     command.Parameters.Add("@CollateralDescription", SqlDbType.NVarChar, 255).Value =
                         string.IsNullOrWhiteSpace(loanProduct.CollateralDescription)
-                            ? DBNull.Value
+                            ? (object)DBNull.Value
                             : loanProduct.CollateralDescription;
 
                     connection.Open();
@@ -260,7 +260,7 @@ namespace LendingSystem.Data
 
                     command.Parameters.Add("@CollateralDescription", SqlDbType.NVarChar, 255).Value =
                         string.IsNullOrWhiteSpace(loanProduct.CollateralDescription)
-                            ? DBNull.Value
+                            ? (object)DBNull.Value
                             : loanProduct.CollateralDescription;
 
                     connection.Open();
