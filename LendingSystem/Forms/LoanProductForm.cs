@@ -479,8 +479,43 @@ namespace LendingSystem.Forms
             btnUpdate.Enabled = hasSelection;
             btnDeactivate.Enabled = hasSelection && isActive;
             btnActivate.Enabled = hasSelection && !isActive;
+            btnManageTerm.Enabled = hasSelection;
         }
 
-       
+        private void btnManageTerm_Click(object sender, EventArgs e)
+        {
+            if (!_selectedLoanProductId.HasValue)
+            {
+                MessageBox.Show("Please select a loan product first.",
+                    "No Selection", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            try
+            {
+                LoanProduct selectedProduct = _loanProductManager.GetById(_selectedLoanProductId.Value);
+
+                if (selectedProduct == null)
+                {
+                    MessageBox.Show("The selected loan product could not be found.");
+                    return;
+                }
+
+           
+
+                LoanProductTermForm form = new LoanProductTermForm(
+                    selectedProduct.LoanProductId,
+                    selectedProduct.ProductName);
+
+                form.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.ToString(),
+                    "Manage Term Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
     }
 }

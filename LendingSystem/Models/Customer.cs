@@ -16,6 +16,12 @@ namespace LendingSystem.Models
         public string EmploymentStatus { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
+        public string IdentificationType { get; set; }
+        public string IdentificationNumber { get; set; }
+        public string EmployerName { get; set; }
+        public string Occupation { get; set; }
+        public decimal? MonthlyIncome { get; set; }
+        public string CustomerClassification { get; set; }
 
 
     }

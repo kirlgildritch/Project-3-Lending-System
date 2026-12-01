@@ -161,11 +161,23 @@
     <Compile Include="Forms\CustomerForm.Designer.cs">
       <DependentUpon>CustomerForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="Forms\LoanApplicationForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplicationForm.Designer.cs">
+      <DependentUpon>LoanApplicationForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="Forms\LoanProductForm.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\LoanProductForm.Designer.cs">
       <DependentUpon>LoanProductForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanProductTermForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanProductTermForm.Designer.cs">
+      <DependentUpon>LoanProductTermForm.cs</DependentUpon>
     </Compile>
     <Compile Include="Managers\*.cs" />
     <Compile Include="Data\*.cs" />
@@ -185,8 +197,14 @@
     <EmbeddedResource Include="Forms\CustomerForm.resx">
       <DependentUpon>CustomerForm.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanApplicationForm.resx">
+      <DependentUpon>LoanApplicationForm.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="Forms\LoanProductForm.resx">
       <DependentUpon>LoanProductForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanProductTermForm.resx">
+      <DependentUpon>LoanProductTermForm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>

@@ -161,5 +161,7 @@ namespace LendingSystem.Managers
                 throw new ArgumentException("Collateral owner cannot exceed 150 characters.");
             }
         }
+
+
     }
 }

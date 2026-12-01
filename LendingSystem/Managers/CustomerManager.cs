@@ -60,6 +60,17 @@ namespace LendingSystem.Managers
             {
                 throw new ArgumentException("This contact number is already registered.");
             }
+            if (string.IsNullOrWhiteSpace(customer.CustomerClassification))
+            {
+                customer.CustomerClassification = "Regular";
+            }
+
+            if (customer.CustomerClassification != "Regular" &&
+                customer.CustomerClassification != "VIP" &&
+                customer.CustomerClassification != "Blacklisted")
+            {
+                throw new ArgumentException("Invalid customer classification.");
+            }
             customerRepository.Add(customer);
         }
 
@@ -98,6 +109,17 @@ namespace LendingSystem.Managers
                 customer.CustomerId))
             {
                 throw new ArgumentException("This contact number is already registered to another customer.");
+            }
+            if (string.IsNullOrWhiteSpace(customer.CustomerClassification))
+            {
+                customer.CustomerClassification = "Regular";
+            }
+
+            if (customer.CustomerClassification != "Regular" &&
+                customer.CustomerClassification != "VIP" &&
+                customer.CustomerClassification != "Blacklisted")
+            {
+                throw new ArgumentException("Invalid customer classification.");
             }
             customerRepository.Update(customer);
         }

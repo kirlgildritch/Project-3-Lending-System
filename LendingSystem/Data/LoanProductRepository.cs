@@ -484,6 +484,155 @@ namespace LendingSystem.Data
         }
 
 
-        
+        public List<LoanProductTerm> GetTermsByProductId(int loanProductId)
+        {
+            List<LoanProductTerm> terms = new List<LoanProductTerm>();
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            SELECT
+                LoanProductTermId,
+                LoanProductId,
+                TermMonths
+            FROM LoanProductTerms
+            WHERE LoanProductId = @LoanProductId
+            ORDER BY TermMonths";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.Add("@LoanProductId", SqlDbType.Int).Value = loanProductId;
+
+                    connection.Open();
+
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            LoanProductTerm term = new LoanProductTerm
+                            {
+                                LoanProductTermId = Convert.ToInt32(reader["LoanProductTermId"]),
+                                LoanProductId = Convert.ToInt32(reader["LoanProductId"]),
+                                TermMonths = Convert.ToInt32(reader["TermMonths"])
+                            };
+
+                            terms.Add(term);
+                        }
+                    }
+                }
+            }
+
+            return terms;
+        }
+
+        public void AddTerm(LoanProductTerm term)
+        {
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            INSERT INTO LoanProductTerms
+                (LoanProductId, TermMonths)
+            VALUES
+                (@LoanProductId, @TermMonths)";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.Add("@LoanProductId", SqlDbType.Int).Value = term.LoanProductId;
+                    command.Parameters.Add("@TermMonths", SqlDbType.Int).Value = term.TermMonths;
+
+                    connection.Open();
+                    command.ExecuteNonQuery();
+                }
+            }
+        }
+        public void UpdateTerm(LoanProductTerm term)
+        {
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            UPDATE LoanProductTerms
+            SET TermMonths = @TermMonths
+            WHERE LoanProductTermId = @LoanProductTermId";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.Add("@TermMonths", SqlDbType.Int).Value = term.TermMonths;
+                    command.Parameters.Add("@LoanProductTermId", SqlDbType.Int).Value = term.LoanProductTermId;
+
+                    connection.Open();
+                    command.ExecuteNonQuery();
+                }
+            }
+        }
+
+        public void DeleteTerm(int loanProductTermId)
+        {
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            DELETE FROM LoanProductTerms
+            WHERE LoanProductTermId = @LoanProductTermId";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.Add("@LoanProductTermId", SqlDbType.Int).Value = loanProductTermId;
+
+                    connection.Open();
+                    command.ExecuteNonQuery();
+                }
+            }
+        }
+
+        public bool TermExists(int loanProductId, int termMonths)
+        {
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            SELECT COUNT(*)
+            FROM LoanProductTerms
+            WHERE LoanProductId = @LoanProductId
+              AND TermMonths = @TermMonths";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.Add("@LoanProductId", SqlDbType.Int).Value = loanProductId;
+                    command.Parameters.Add("@TermMonths", SqlDbType.Int).Value = termMonths;
+
+                    connection.Open();
+
+                    int count = Convert.ToInt32(command.ExecuteScalar());
+
+                    return count > 0;
+                }
+            }
+        }
+
+        public bool TermExists(int loanProductId, int termMonths, int excludeLoanProductTermId)
+        {
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            SELECT COUNT(*)
+            FROM LoanProductTerms
+            WHERE LoanProductId = @LoanProductId
+              AND TermMonths = @TermMonths
+              AND LoanProductTermId <> @ExcludeLoanProductTermId";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.Add("@LoanProductId", SqlDbType.Int).Value = loanProductId;
+                    command.Parameters.Add("@TermMonths", SqlDbType.Int).Value = termMonths;
+                    command.Parameters.Add("@ExcludeLoanProductTermId", SqlDbType.Int).Value = excludeLoanProductTermId;
+
+                    connection.Open();
+
+                    int count = Convert.ToInt32(command.ExecuteScalar());
+
+                    return count > 0;
+                }
+            }
+        }
+
+
     }
 }

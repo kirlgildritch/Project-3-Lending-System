@@ -15,16 +15,22 @@ namespace LendingSystem.Data
         public List<Customer> GetAll()
         {
             List<Customer> customers = new List<Customer>();
-             
+
             string query = @"
                 SELECT
-                    CustomerId, 
-                    Fullname, 
-                    Address, 
+                    CustomerId,
+                    Fullname,
+                    Address,
                     ContactNumber,
                     EmploymentStatus,
                     IsActive,
-                    CreatedAt
+                    CreatedAt,
+                    IdentificationType,
+                    IdentificationNumber,
+                    EmployerName,
+                    Occupation,
+                    MonthlyIncome,
+                    CustomerClassification
                 FROM Customers
                 WHERE IsActive = 1";
 
@@ -46,11 +52,33 @@ namespace LendingSystem.Data
                                 ContactNumber = reader.GetString(reader.GetOrdinal("ContactNumber")),
 
                                 EmploymentStatus = reader.IsDBNull(reader.GetOrdinal("EmploymentStatus"))
-                                ? null
-                                : reader.GetString(reader.GetOrdinal("EmploymentStatus")),
+                                 ? null
+                                 : reader.GetString(reader.GetOrdinal("EmploymentStatus")),
 
-                                IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive")),
-                                CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt"))
+                                                        IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive")),
+                                                        CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt")),
+
+                                                        IdentificationType = reader.IsDBNull(reader.GetOrdinal("IdentificationType"))
+                                 ? null
+                                 : reader.GetString(reader.GetOrdinal("IdentificationType")),
+
+                                                        IdentificationNumber = reader.IsDBNull(reader.GetOrdinal("IdentificationNumber"))
+                                 ? null
+                                 : reader.GetString(reader.GetOrdinal("IdentificationNumber")),
+
+                                                        EmployerName = reader.IsDBNull(reader.GetOrdinal("EmployerName"))
+                                 ? null
+                                 : reader.GetString(reader.GetOrdinal("EmployerName")),
+
+                                                        Occupation = reader.IsDBNull(reader.GetOrdinal("Occupation"))
+                                 ? null
+                                 : reader.GetString(reader.GetOrdinal("Occupation")),
+
+                                                        MonthlyIncome = reader.IsDBNull(reader.GetOrdinal("MonthlyIncome"))
+                                 ? (decimal?)null
+                                 : reader.GetDecimal(reader.GetOrdinal("MonthlyIncome")),
+
+                                CustomerClassification = reader.GetString(reader.GetOrdinal("CustomerClassification"))
                             };
                             customers.Add(customer);
                         }
@@ -67,16 +95,22 @@ namespace LendingSystem.Data
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-            SELECT
-                CustomerId,
-                FullName,
-                Address,
-                ContactNumber,
-                EmploymentStatus,
-                IsActive,
-                CreatedAt
-            FROM Customers
-            WHERE IsActive = @IsActive";
+                    SELECT
+                        CustomerId,
+                        Fullname,
+                        Address,
+                        ContactNumber,
+                        EmploymentStatus,
+                        IsActive,
+                        CreatedAt,
+                        IdentificationType,
+                        IdentificationNumber,
+                        EmployerName,
+                        Occupation,
+                        MonthlyIncome,
+                        CustomerClassification
+                    FROM Customers
+                    WHERE IsActive = @IsActive";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
@@ -94,12 +128,36 @@ namespace LendingSystem.Data
                                 Fullname = reader["FullName"].ToString(),
                                 Address = reader["Address"].ToString(),
                                 ContactNumber = reader["ContactNumber"].ToString(),
+
                                 EmploymentStatus = reader["EmploymentStatus"] == DBNull.Value
-                                    ? null
-                                    : reader["EmploymentStatus"].ToString(),
-                                IsActive = Convert.ToBoolean(reader["IsActive"]),
-                                CreatedAt = Convert.ToDateTime(reader["CreatedAt"])
-                            };
+                                ? null
+                                : reader["EmploymentStatus"].ToString(),
+
+                                                        IsActive = Convert.ToBoolean(reader["IsActive"]),
+                                                        CreatedAt = Convert.ToDateTime(reader["CreatedAt"]),
+
+                                                        IdentificationType = reader["IdentificationType"] == DBNull.Value
+                                ? null
+                                : reader["IdentificationType"].ToString(),
+
+                                                        IdentificationNumber = reader["IdentificationNumber"] == DBNull.Value
+                                ? null
+                                : reader["IdentificationNumber"].ToString(),
+
+                                                        EmployerName = reader["EmployerName"] == DBNull.Value
+                                ? null
+                                : reader["EmployerName"].ToString(),
+
+                                                        Occupation = reader["Occupation"] == DBNull.Value
+                                ? null
+                                : reader["Occupation"].ToString(),
+
+                                                        MonthlyIncome = reader["MonthlyIncome"] == DBNull.Value
+                                ? (decimal?)null
+                                : Convert.ToDecimal(reader["MonthlyIncome"]),
+
+                                                        CustomerClassification = reader["CustomerClassification"].ToString()
+                                                    };
 
                             customers.Add(customer);
                         }
@@ -112,19 +170,24 @@ namespace LendingSystem.Data
         public Customer GetById(int customerId)
         {
             string query = @"
-                    SELECT 
-                        CustomerId,
-                        Fullname,
-                        Address,
-                        ContactNumber,
-                        EmploymentStatus,
-                        IsActive,
-                        CreatedAt
-                    FROM Customers
-                    WHERE CustomerId = @CustomerId;
-            ";
+                SELECT
+                    CustomerId,
+                    Fullname,
+                    Address,
+                    ContactNumber,
+                    EmploymentStatus,
+                    IsActive,
+                    CreatedAt,
+                    IdentificationType,
+                    IdentificationNumber,
+                    EmployerName,
+                    Occupation,
+                    MonthlyIncome,
+                    CustomerClassification
+                FROM Customers
+                WHERE CustomerId = @CustomerId;";
 
-            using(SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 connection.Open();
 
@@ -137,21 +200,44 @@ namespace LendingSystem.Data
                         if (reader.Read())
                         {
                             Customer customer = new Customer()
-                            {
-                                CustomerId = reader.GetInt32(reader.GetOrdinal("CustomerId")),
-                                Fullname = reader.GetString(reader.GetOrdinal("Fullname")),
-                                Address = reader.GetString(reader.GetOrdinal("Address")),
-                                ContactNumber = reader.GetString(reader.GetOrdinal("ContactNumber")),
+                        {
+                            CustomerId = reader.GetInt32(reader.GetOrdinal("CustomerId")),
+                            Fullname = reader.GetString(reader.GetOrdinal("Fullname")),
+                            Address = reader.GetString(reader.GetOrdinal("Address")),
+                            ContactNumber = reader.GetString(reader.GetOrdinal("ContactNumber")),
 
-                                EmploymentStatus = reader.IsDBNull(reader.GetOrdinal("EmploymentStatus"))
-                                ? null
-                                : reader.GetString(reader.GetOrdinal("EmploymentStatus")),
+                            EmploymentStatus = reader.IsDBNull(reader.GetOrdinal("EmploymentStatus"))
+         ? null
+         : reader.GetString(reader.GetOrdinal("EmploymentStatus")),
 
-                                IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive")),
-                                CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt"))
-                            };
-                            return customer;
-                        }
+                            IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive")),
+                            CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt")),
+
+                            IdentificationType = reader.IsDBNull(reader.GetOrdinal("IdentificationType"))
+         ? null
+         : reader.GetString(reader.GetOrdinal("IdentificationType")),
+
+                            IdentificationNumber = reader.IsDBNull(reader.GetOrdinal("IdentificationNumber"))
+         ? null
+         : reader.GetString(reader.GetOrdinal("IdentificationNumber")),
+
+                            EmployerName = reader.IsDBNull(reader.GetOrdinal("EmployerName"))
+         ? null
+         : reader.GetString(reader.GetOrdinal("EmployerName")),
+
+                            Occupation = reader.IsDBNull(reader.GetOrdinal("Occupation"))
+         ? null
+         : reader.GetString(reader.GetOrdinal("Occupation")),
+
+                            MonthlyIncome = reader.IsDBNull(reader.GetOrdinal("MonthlyIncome"))
+         ? (decimal?)null
+         : reader.GetDecimal(reader.GetOrdinal("MonthlyIncome")),
+
+                            CustomerClassification = reader.GetString(reader.GetOrdinal("CustomerClassification"))
+                        };
+
+                        return customer;
+                    }
                     }
 
                 }
@@ -169,23 +255,35 @@ namespace LendingSystem.Data
                     throw new ArgumentNullException(nameof(customer));
                 }
                 string query = @"
-                INSERT INTO Customers 
+                    INSERT INTO Customers
                     (
                         Fullname,
-                        Address, 
+                        Address,
                         ContactNumber,
                         EmploymentStatus,
-                        IsActive
+                        IsActive,
+                        IdentificationType,
+                        IdentificationNumber,
+                        EmployerName,
+                        Occupation,
+                        MonthlyIncome,
+                        CustomerClassification
                     )
-                OUTPUT INSERTED.CustomerId
-                        VALUES
-                        (
-                            @Fullname,
-                            @Address,
-                            @ContactNumber,
-                            @EmploymentStatus,
-                            @IsActive
-                        )";
+                    OUTPUT INSERTED.CustomerId
+                    VALUES
+                    (
+                        @Fullname,
+                        @Address,
+                        @ContactNumber,
+                        @EmploymentStatus,
+                        @IsActive,
+                        @IdentificationType,
+                        @IdentificationNumber,
+                        @EmployerName,
+                        @Occupation,
+                        @MonthlyIncome,
+                        @CustomerClassification
+                    )";
 
                 using (SqlConnection connection = DatabaseConnection.GetConnection())
                 {
@@ -193,21 +291,42 @@ namespace LendingSystem.Data
 
                     using (SqlCommand command = new SqlCommand(query, connection))
                     {
-                        command.Parameters.Add("@Fullname", SqlDbType.NVarChar, 150).Value =
-                            customer.Fullname;
+                        command.Parameters.Add("@Fullname", SqlDbType.NVarChar, 300).Value =
+                         customer.Fullname;
 
-                        command.Parameters.Add("@Address", SqlDbType.NVarChar, 255).Value =
-                        customer.Address;
+                        command.Parameters.Add("@Address", SqlDbType.NVarChar, 300).Value =
+                            customer.Address;
 
-                        command.Parameters.Add("@ContactNumber", SqlDbType.VarChar, 20).Value =
-                        customer.ContactNumber;
-
+                        command.Parameters.Add("@EmploymentStatus", SqlDbType.NVarChar, 100).Value =
+                            (object)customer.EmploymentStatus ?? DBNull.Value;
 
                         command.Parameters.Add("@EmploymentStatus", SqlDbType.NVarChar, 50).Value =
                         (object)customer.EmploymentStatus ?? DBNull.Value;
 
                         command.Parameters.Add("@IsActive", SqlDbType.Bit).Value =
                             customer.IsActive;
+                        command.Parameters.Add("@IdentificationType", SqlDbType.NVarChar, 100).Value =
+                        (object)customer.IdentificationType ?? DBNull.Value;
+
+                        command.Parameters.Add("@IdentificationNumber", SqlDbType.NVarChar, 200).Value =
+                            (object)customer.IdentificationNumber ?? DBNull.Value;
+
+                        command.Parameters.Add("@EmployerName", SqlDbType.NVarChar, 300).Value =
+                            (object)customer.EmployerName ?? DBNull.Value;
+
+                        command.Parameters.Add("@Occupation", SqlDbType.NVarChar, 200).Value =
+                            (object)customer.Occupation ?? DBNull.Value;
+
+                        SqlParameter monthlyIncomeParameter =
+                            command.Parameters.Add("@MonthlyIncome", SqlDbType.Decimal);
+
+                        monthlyIncomeParameter.Precision = 18;
+                        monthlyIncomeParameter.Scale = 2;
+                        monthlyIncomeParameter.Value =
+                            (object)customer.MonthlyIncome ?? DBNull.Value;
+
+                        command.Parameters.Add("@CustomerClassification", SqlDbType.NVarChar, 60).Value =
+                            customer.CustomerClassification;
 
                         object newId = command.ExecuteScalar();
 
@@ -238,13 +357,19 @@ namespace LendingSystem.Data
                 }
 
                 string query = @"
-        UPDATE Customers
-        SET
-            FullName = @FullName,
-            Address = @Address,
-            ContactNumber = @ContactNumber,
-            EmploymentStatus = @EmploymentStatus
-        WHERE CustomerId = @CustomerId";
+                UPDATE Customers
+                SET
+                    FullName = @FullName,
+                    Address = @Address,
+                    ContactNumber = @ContactNumber,
+                    EmploymentStatus = @EmploymentStatus,
+                    IdentificationType = @IdentificationType,
+                    IdentificationNumber = @IdentificationNumber,
+                    EmployerName = @EmployerName,
+                    Occupation = @Occupation,
+                    MonthlyIncome = @MonthlyIncome,
+                    CustomerClassification = @CustomerClassification
+                WHERE CustomerId = @CustomerId";
 
                 using (SqlConnection connection = DatabaseConnection.GetConnection())
                 {
@@ -252,17 +377,40 @@ namespace LendingSystem.Data
 
                     using (SqlCommand command = new SqlCommand(query, connection))
                     {
-                        command.Parameters.Add("@FullName", SqlDbType.NVarChar, 150).Value =
-                            customer.Fullname;
+                        command.Parameters.Add("@FullName", SqlDbType.NVarChar, 300).Value =
+    customer.Fullname;
 
-                        command.Parameters.Add("@Address", SqlDbType.NVarChar, 255).Value =
+                        command.Parameters.Add("@Address", SqlDbType.NVarChar, 300).Value =
                             customer.Address;
 
                         command.Parameters.Add("@ContactNumber", SqlDbType.VarChar, 20).Value =
                             customer.ContactNumber;
 
-                        command.Parameters.Add("@EmploymentStatus", SqlDbType.NVarChar, 50).Value =
+                        command.Parameters.Add("@EmploymentStatus", SqlDbType.NVarChar, 100).Value =
                             (object)customer.EmploymentStatus ?? DBNull.Value;
+
+                        command.Parameters.Add("@IdentificationType", SqlDbType.NVarChar, 100).Value =
+                            (object)customer.IdentificationType ?? DBNull.Value;
+
+                        command.Parameters.Add("@IdentificationNumber", SqlDbType.NVarChar, 200).Value =
+                            (object)customer.IdentificationNumber ?? DBNull.Value;
+
+                        command.Parameters.Add("@EmployerName", SqlDbType.NVarChar, 300).Value =
+                            (object)customer.EmployerName ?? DBNull.Value;
+
+                        command.Parameters.Add("@Occupation", SqlDbType.NVarChar, 200).Value =
+                            (object)customer.Occupation ?? DBNull.Value;
+
+                        SqlParameter monthlyIncomeParameter =
+                            command.Parameters.Add("@MonthlyIncome", SqlDbType.Decimal);
+
+                        monthlyIncomeParameter.Precision = 18;
+                        monthlyIncomeParameter.Scale = 2;
+                        monthlyIncomeParameter.Value =
+                            (object)customer.MonthlyIncome ?? DBNull.Value;
+
+                        command.Parameters.Add("@CustomerClassification", SqlDbType.NVarChar, 60).Value =
+                            customer.CustomerClassification;
 
                         command.Parameters.Add("@CustomerId", SqlDbType.Int).Value =
                             customer.CustomerId;
@@ -352,17 +500,23 @@ namespace LendingSystem.Data
             List<Customer> customers = new List<Customer>();
 
             string query = @"
-        SELECT
-            CustomerId,
-            FullName,
-            Address,
-            ContactNumber,
-            EmploymentStatus,
-            IsActive,
-            CreatedAt
-        FROM Customers
-        WHERE FullName LIKE @Name
-        AND IsActive = @IsActive";
+                SELECT
+                    CustomerId,
+                    Fullname,
+                    Address,
+                    ContactNumber,
+                    EmploymentStatus,
+                    IsActive,
+                    CreatedAt,
+                    IdentificationType,
+                    IdentificationNumber,
+                    EmployerName,
+                    Occupation,
+                    MonthlyIncome,
+                    CustomerClassification
+                FROM Customers
+                WHERE Fullname LIKE @Name
+                AND IsActive = @IsActive";
 
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
@@ -383,12 +537,36 @@ namespace LendingSystem.Data
                                 Fullname = reader.GetString(reader.GetOrdinal("FullName")),
                                 Address = reader.GetString(reader.GetOrdinal("Address")),
                                 ContactNumber = reader.GetString(reader.GetOrdinal("ContactNumber")),
+
                                 EmploymentStatus = reader.IsDBNull(reader.GetOrdinal("EmploymentStatus"))
-                                    ? null
-                                    : reader.GetString(reader.GetOrdinal("EmploymentStatus")),
-                                IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive")),
-                                CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt"))
-                            };
+                                 ? null
+                                 : reader.GetString(reader.GetOrdinal("EmploymentStatus")),
+
+                                                        IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive")),
+                                                        CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt")),
+
+                                                        IdentificationType = reader.IsDBNull(reader.GetOrdinal("IdentificationType"))
+                                 ? null
+                                 : reader.GetString(reader.GetOrdinal("IdentificationType")),
+
+                                                        IdentificationNumber = reader.IsDBNull(reader.GetOrdinal("IdentificationNumber"))
+                                 ? null
+                                 : reader.GetString(reader.GetOrdinal("IdentificationNumber")),
+
+                                                        EmployerName = reader.IsDBNull(reader.GetOrdinal("EmployerName"))
+                                 ? null
+                                 : reader.GetString(reader.GetOrdinal("EmployerName")),
+
+                                                        Occupation = reader.IsDBNull(reader.GetOrdinal("Occupation"))
+                                 ? null
+                                 : reader.GetString(reader.GetOrdinal("Occupation")),
+
+                                                        MonthlyIncome = reader.IsDBNull(reader.GetOrdinal("MonthlyIncome"))
+                                 ? (decimal?)null
+                                 : reader.GetDecimal(reader.GetOrdinal("MonthlyIncome")),
+
+                                                        CustomerClassification = reader.GetString(reader.GetOrdinal("CustomerClassification"))
+                                                    };
 
                             customers.Add(customer);
                         }
