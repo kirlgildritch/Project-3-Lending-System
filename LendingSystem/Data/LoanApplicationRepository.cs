@@ -68,11 +68,18 @@ namespace LendingSystem.Data
             return application;
         }
 
-        public void Add(LoanApplication application)
+
+        public int Add(LoanApplication application)
         {
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
-                string query = @"
+                connection.Open();
+
+                using (SqlTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {
+                        string insertApplicationQuery = @"
                     INSERT INTO LoanApplications
                     (
                         CustomerId,
@@ -85,6 +92,7 @@ namespace LendingSystem.Data
                         CollateralEstimatedValue,
                         CollateralOwner
                     )
+                    OUTPUT INSERTED.ApplicationId
                     VALUES
                     (
                         @CustomerId,
@@ -98,15 +106,55 @@ namespace LendingSystem.Data
                         @CollateralOwner
                     )";
 
-                using (SqlCommand command = new SqlCommand(query, connection))
-                {
-                    AddApplicationParameters(command, application);
+                        int applicationId;
 
-                    connection.Open();
-                    command.ExecuteNonQuery();
+                        using (SqlCommand command = new SqlCommand(
+                            insertApplicationQuery, connection, transaction))
+                        {
+                            AddApplicationParameters(command, application);
+
+                            applicationId = Convert.ToInt32(command.ExecuteScalar());
+                        }
+
+                        string insertDocumentsQuery = @"
+                    INSERT INTO LoanApplicationDocuments
+                    (
+                        ApplicationId,
+                        LoanProductDocumentId
+                    )
+                    SELECT
+                        @ApplicationId,
+                        lpd.LoanProductDocumentId
+                    FROM LoanProductDocuments lpd
+                    INNER JOIN LoanProductTerms lpt
+                        ON lpd.LoanProductId = lpt.LoanProductId
+                    WHERE lpt.LoanProductTermId = @LoanProductTermId";
+
+                        using (SqlCommand command = new SqlCommand(
+                            insertDocumentsQuery, connection, transaction))
+                        {
+                            command.Parameters.Add("@ApplicationId", SqlDbType.Int)
+                                .Value = applicationId;
+
+                            command.Parameters.Add("@LoanProductTermId", SqlDbType.Int)
+                                .Value = application.LoanProductTermId;
+
+                            command.ExecuteNonQuery();
+                        }
+
+                        transaction.Commit();
+
+                        return applicationId;
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
                 }
             }
         }
+
 
         public void Update(LoanApplication application)
         {

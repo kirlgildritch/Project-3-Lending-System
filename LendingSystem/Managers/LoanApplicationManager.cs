@@ -32,11 +32,11 @@ namespace LendingSystem.Managers
             return _loanApplicationRepository.GetById(applicationId);
         }
 
-        public void Add(LoanApplication application)
+        public int Add(LoanApplication application)
         {
             ValidateApplication(application);
 
-            _loanApplicationRepository.Add(application);
+            return _loanApplicationRepository.Add(application);
         }
 
         public void Update(LoanApplication application)
