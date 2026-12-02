@@ -9,7 +9,7 @@ namespace LendingSystem.Interfaces
 
         LoanApplication GetById(int applicationId);
 
-        void Add(LoanApplication application);
+        int Add(LoanApplication application);
 
         void Update(LoanApplication application);
 

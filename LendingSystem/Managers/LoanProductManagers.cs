@@ -101,6 +101,7 @@ namespace LendingSystem.Managers
                 throw new ArgumentException("Loan product name already exists.");
             }
 
+
             _loanProductRepository.Add(loanProduct);
         }
 
@@ -245,6 +246,82 @@ namespace LendingSystem.Managers
         {
             return _loanProductRepository.GetByStatus(isActive);
         }
+        public List<LoanProductTerm> GetTermsByProductId(int loanProductId)
+        {
+            if (loanProductId <= 0)
+            {
+                throw new ArgumentException("Invalid loan product ID.");
+            }
+
+            return _loanProductRepository.GetTermsByProductId(loanProductId);
+        }
+
+        public void AddTerm(LoanProductTerm term)
+        {
+            if (term == null)
+            {
+                throw new ArgumentNullException("term");
+            }
+
+            if (term.LoanProductId <= 0)
+            {
+                throw new ArgumentException("Invalid loan product ID.");
+            }
+
+            if (term.TermMonths <= 0)
+            {
+                throw new ArgumentException("Term must be greater than zero.");
+            }
+            if (_loanProductRepository.TermExists(term.LoanProductId, term.TermMonths))
+            {
+                throw new ArgumentException("This loan product already has that term.");
+            }
+
+
+            _loanProductRepository.AddTerm(term);
+        }
+        public void UpdateTerm(LoanProductTerm term)
+        {
+            if (term == null)
+            {
+                throw new ArgumentNullException("term");
+            }
+
+            if (term.LoanProductTermId <= 0)
+            {
+                throw new ArgumentException("Invalid loan product term ID.");
+            }
+
+            if (term.LoanProductId <= 0)
+            {
+                throw new ArgumentException("Invalid loan product ID.");
+            }
+
+            if (term.TermMonths <= 0)
+            {
+                throw new ArgumentException("Term must be greater than zero.");
+            }
+            if (_loanProductRepository.TermExists(
+                term.LoanProductId,
+                term.TermMonths,
+                term.LoanProductTermId))
+            {
+                throw new ArgumentException("This loan product already has that term.");
+            }
+            _loanProductRepository.UpdateTerm(term);
+        }
+        public void DeleteTerm(int loanProductTermId)
+        {
+            if (loanProductTermId <= 0)
+            {
+                throw new ArgumentException("Invalid loan product term ID.");
+            }
+
+            _loanProductRepository.DeleteTerm(loanProductTermId);
+        }
+
+
+
     }
 
 }

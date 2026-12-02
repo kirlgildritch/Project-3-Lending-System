@@ -24,5 +24,15 @@ namespace LendingSystem.Interfaces
         bool ProductNameExists(string productName, int excludeLoanProductId);
 
         List<LoanProduct> GetByStatus(bool isActive);
+        List<LoanProductTerm> GetTermsByProductId(int loanProductId);
+
+        void AddTerm(LoanProductTerm term);
+
+        void UpdateTerm(LoanProductTerm term);
+
+        void DeleteTerm(int loanProductTermId);
+
+        bool TermExists(int loanProductId, int termMonths);
+        bool TermExists(int loanProductId, int termMonths, int excludeLoanProductTermId);
     }
 }

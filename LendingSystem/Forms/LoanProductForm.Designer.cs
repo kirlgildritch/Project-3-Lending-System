@@ -357,6 +357,7 @@
             this.btnManageTerm.TabIndex = 55;
             this.btnManageTerm.Text = "Manage Term";
             this.btnManageTerm.UseVisualStyleBackColor = true;
+            this.btnManageTerm.Click += new System.EventHandler(this.btnManageTerm_Click);
             // 
             // btnManageDocuments
             // 
