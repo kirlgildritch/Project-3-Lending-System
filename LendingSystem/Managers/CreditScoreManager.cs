@@ -1,24 +1,37 @@
 using System;
 using LendingSystem.Interfaces;
 using LendingSystem.Models;
-
+using LendingSystem.Calculators;
 namespace LendingSystem.Managers
 {
     public class CreditScoreManager
     {
         private readonly ICreditScoreRepository _creditScoreRepository;
-
-        public CreditScoreManager(ICreditScoreRepository creditScoreRepository)
+        private readonly CreditScoreCalculator _creditScoreCalculator;
+        public CreditScoreManager(
+            ICreditScoreRepository creditScoreRepository,
+            CreditScoreCalculator creditScoreCalculator)
         {
             _creditScoreRepository = creditScoreRepository;
+            _creditScoreCalculator = creditScoreCalculator;
         }
-
         public CreditScore GetByCustomerId(int customerId)
         {
             if (customerId <= 0)
                 throw new ArgumentException("Invalid customer ID.");
 
             return _creditScoreRepository.GetByCustomerId(customerId);
+        }
+        public int CalculateCreditScore(CreditScore creditScore)
+        {
+            if (creditScore == null)
+                throw new ArgumentNullException(nameof(creditScore));
+
+            return _creditScoreCalculator.Calculate(
+                creditScore.PaymentHistoryScore,
+                creditScore.CreditUtilizationScore,
+                creditScore.CreditHistoryLengthScore,
+                creditScore.IncomeStabilityScore);
         }
 
         public int Add(CreditScore creditScore)
