@@ -200,6 +200,82 @@ namespace LendingSystem.Data
 
             return applications;
         }
+        public bool RecordEvaluation(int applicationId, int evaluatedBy)
+{
+    using (SqlConnection connection = DatabaseConnection.GetConnection())
+    {
+        connection.Open();
+
+        using (SqlTransaction transaction = connection.BeginTransaction())
+        {
+            try
+            {
+                string query = @"
+                    DECLARE @PreviousStatus NVARCHAR(30);
+
+                    SELECT @PreviousStatus = ApplicationStatus
+                    FROM LoanApplications WITH (UPDLOCK, HOLDLOCK)
+                    WHERE ApplicationId = @ApplicationId;
+
+                    IF @PreviousStatus IS NULL
+                       OR @PreviousStatus NOT IN ('Pending', 'Under Review')
+                    BEGIN
+                        SELECT 0;
+                    END
+                    ELSE
+                    BEGIN
+                        UPDATE LoanApplications
+                        SET
+                            EvaluatedBy = @EvaluatedBy,
+                            EvaluatedAt = SYSDATETIME(),
+                            ApplicationStatus = 'Under Review'
+                        WHERE ApplicationId = @ApplicationId;
+
+                        IF @PreviousStatus = 'Pending'
+                        BEGIN
+                            INSERT INTO LoanApplicationHistory
+                            (
+                                ApplicationId,
+                                PreviousStatus,
+                                NewStatus,
+                                Remarks,
+                                ChangedAt,
+                                ChangedBy
+                            )
+                            VALUES
+                            (
+                                @ApplicationId,
+                                @PreviousStatus,
+                                'Under Review',
+                                'Application submitted for evaluation.',
+                                SYSDATETIME(),
+                                @EvaluatedBy
+                            );
+                        END
+
+                        SELECT 1;
+                    END";
+
+                using (SqlCommand command = new SqlCommand(query, connection, transaction))
+                {
+                    command.Parameters.Add("@ApplicationId", SqlDbType.Int).Value = applicationId;
+                    command.Parameters.Add("@EvaluatedBy", SqlDbType.Int).Value = evaluatedBy;
+
+                    int result = Convert.ToInt32(command.ExecuteScalar());
+
+                    transaction.Commit();
+
+                    return result == 1;
+                }
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
+        }
+    }
+}
 
         private void AddApplicationParameters(SqlCommand command, LoanApplication application)
         {
@@ -312,5 +388,178 @@ namespace LendingSystem.Data
                     : Convert.ToInt32(reader["RejectedBy"])
             };
         }
+
+        public bool Approve(
+    int applicationId,
+    decimal approvedAmount,
+    int approvedBy,
+    string approvalRemarks)
+{
+    using (SqlConnection connection = DatabaseConnection.GetConnection())
+    {
+        connection.Open();
+
+        using (SqlTransaction transaction = connection.BeginTransaction())
+        {
+            try
+            {
+                string query = @"
+                    DECLARE @PreviousStatus NVARCHAR(30);
+
+                    SELECT @PreviousStatus = ApplicationStatus
+                    FROM LoanApplications WITH (UPDLOCK, HOLDLOCK)
+                    WHERE ApplicationId = @ApplicationId;
+
+                    IF @PreviousStatus IS NULL
+                       OR @PreviousStatus <> 'Under Review'
+                    BEGIN
+                        SELECT 0;
+                    END
+                    ELSE
+                    BEGIN
+                        UPDATE LoanApplications
+                        SET
+                            ApplicationStatus = 'Approved',
+                            ApprovedAmount = @ApprovedAmount,
+                            ApprovedAt = SYSDATETIME(),
+                            ApprovedBy = @ApprovedBy,
+                            ApprovalRemarks = @ApprovalRemarks
+                        WHERE ApplicationId = @ApplicationId;
+
+                        INSERT INTO LoanApplicationHistory
+                        (
+                            ApplicationId,
+                            PreviousStatus,
+                            NewStatus,
+                            Remarks,
+                            ChangedAt,
+                            ChangedBy
+                        )
+                        VALUES
+                        (
+                            @ApplicationId,
+                            @PreviousStatus,
+                            'Approved',
+                            LEFT(@ApprovalRemarks, 255),
+                            SYSDATETIME(),
+                            @ApprovedBy
+                        );
+
+                        SELECT 1;
+                    END";
+
+                using (SqlCommand command = new SqlCommand(query, connection, transaction))
+                {
+                    command.Parameters.Add("@ApplicationId", SqlDbType.Int).Value = applicationId;
+
+                    SqlParameter amountParameter =
+                        command.Parameters.Add("@ApprovedAmount", SqlDbType.Decimal);
+                    amountParameter.Precision = 18;
+                    amountParameter.Scale = 2;
+                    amountParameter.Value = approvedAmount;
+
+                    command.Parameters.Add("@ApprovedBy", SqlDbType.Int).Value = approvedBy;
+
+                    command.Parameters.Add("@ApprovalRemarks", SqlDbType.NVarChar, 500).Value =
+                        string.IsNullOrWhiteSpace(approvalRemarks)
+                            ? (object)DBNull.Value
+                            : approvalRemarks;
+
+                    int result = Convert.ToInt32(command.ExecuteScalar());
+
+                    transaction.Commit();
+
+                    return result == 1;
+                }
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
+        }
+    }
+}
+
+public bool Reject(
+    int applicationId,
+    int rejectedBy,
+    string rejectionReason)
+{
+    using (SqlConnection connection = DatabaseConnection.GetConnection())
+    {
+        connection.Open();
+
+        using (SqlTransaction transaction = connection.BeginTransaction())
+        {
+            try
+            {
+                string query = @"
+                    DECLARE @PreviousStatus NVARCHAR(30);
+
+                    SELECT @PreviousStatus = ApplicationStatus
+                    FROM LoanApplications WITH (UPDLOCK, HOLDLOCK)
+                    WHERE ApplicationId = @ApplicationId;
+
+                    IF @PreviousStatus IS NULL
+                       OR @PreviousStatus <> 'Under Review'
+                    BEGIN
+                        SELECT 0;
+                    END
+                    ELSE
+                    BEGIN
+                        UPDATE LoanApplications
+                        SET
+                            ApplicationStatus = 'Rejected',
+                            RejectedAt = SYSDATETIME(),
+                            RejectedBy = @RejectedBy,
+                            ApprovalRemarks = @RejectionReason
+                        WHERE ApplicationId = @ApplicationId;
+
+                        INSERT INTO LoanApplicationHistory
+                        (
+                            ApplicationId,
+                            PreviousStatus,
+                            NewStatus,
+                            Remarks,
+                            ChangedAt,
+                            ChangedBy
+                        )
+                        VALUES
+                        (
+                            @ApplicationId,
+                            @PreviousStatus,
+                            'Rejected',
+                            LEFT(@RejectionReason, 255),
+                            SYSDATETIME(),
+                            @RejectedBy
+                        );
+
+                        SELECT 1;
+                    END";
+
+                using (SqlCommand command = new SqlCommand(query, connection, transaction))
+                {
+                    command.Parameters.Add("@ApplicationId", SqlDbType.Int).Value = applicationId;
+                    command.Parameters.Add("@RejectedBy", SqlDbType.Int).Value = rejectedBy;
+                    command.Parameters.Add("@RejectionReason", SqlDbType.NVarChar, 500).Value =
+                        rejectionReason;
+
+                    int result = Convert.ToInt32(command.ExecuteScalar());
+
+                    transaction.Commit();
+
+                    return result == 1;
+                }
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
+        }
+    }
+}
+
     }
 }

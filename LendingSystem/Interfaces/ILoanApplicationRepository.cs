@@ -1,4 +1,3 @@
-
 using System.Collections.Generic;
 using LendingSystem.Models;
 
@@ -17,5 +16,13 @@ namespace LendingSystem.Interfaces
         List<LoanApplication> GetByCustomerId(int customerId);
 
         List<LoanApplication> GetByStatus(string status);
+
+        bool RecordEvaluation(int applicationId, int evaluatedBy);
+
+        bool Approve(int applicationId, decimal approvedAmount,
+            int approvedBy, string approvalRemarks);
+
+        bool Reject(int applicationId, int rejectedBy,
+            string rejectionReason);
     }
 }
