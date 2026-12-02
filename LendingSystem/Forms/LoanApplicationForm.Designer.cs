@@ -30,6 +30,8 @@
         {
             this.lblTitle = new System.Windows.Forms.Label();
             this.grpApplicationDetails = new System.Windows.Forms.GroupBox();
+            this.cmbLoanProduct = new System.Windows.Forms.ComboBox();
+            this.lblLoanProduct = new System.Windows.Forms.Label();
             this.txtCollateralOwner = new System.Windows.Forms.TextBox();
             this.lblCollateralOwner = new System.Windows.Forms.Label();
             this.txtCollateralEstimatedValue = new System.Windows.Forms.TextBox();
@@ -55,8 +57,9 @@
             this.lblStatusFilter = new System.Windows.Forms.Label();
             this.cmbStatusFilter = new System.Windows.Forms.ComboBox();
             this.btnRefresh = new System.Windows.Forms.Button();
-            this.lblLoanProduct = new System.Windows.Forms.Label();
-            this.cmbLoanProduct = new System.Windows.Forms.ComboBox();
+            this.txtSearch = new System.Windows.Forms.TextBox();
+            this.btnSearch = new System.Windows.Forms.Button();
+            this.lblSearch = new System.Windows.Forms.Label();
             this.grpApplicationDetails.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvLoanApplications)).BeginInit();
             this.SuspendLayout();
@@ -97,10 +100,29 @@
             this.grpApplicationDetails.ImeMode = System.Windows.Forms.ImeMode.Off;
             this.grpApplicationDetails.Location = new System.Drawing.Point(30, 65);
             this.grpApplicationDetails.Name = "grpApplicationDetails";
-            this.grpApplicationDetails.Size = new System.Drawing.Size(1120, 276);
+            this.grpApplicationDetails.Size = new System.Drawing.Size(1120, 252);
             this.grpApplicationDetails.TabIndex = 1;
             this.grpApplicationDetails.TabStop = false;
             this.grpApplicationDetails.Text = "Application Details";
+            // 
+            // cmbLoanProduct
+            // 
+            this.cmbLoanProduct.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbLoanProduct.FormattingEnabled = true;
+            this.cmbLoanProduct.Location = new System.Drawing.Point(120, 67);
+            this.cmbLoanProduct.Name = "cmbLoanProduct";
+            this.cmbLoanProduct.Size = new System.Drawing.Size(300, 23);
+            this.cmbLoanProduct.TabIndex = 19;
+            this.cmbLoanProduct.SelectedIndexChanged += new System.EventHandler(this.cmbLoanProduct_SelectedIndexChanged);
+            // 
+            // lblLoanProduct
+            // 
+            this.lblLoanProduct.AutoSize = true;
+            this.lblLoanProduct.Location = new System.Drawing.Point(20, 70);
+            this.lblLoanProduct.Name = "lblLoanProduct";
+            this.lblLoanProduct.Size = new System.Drawing.Size(81, 15);
+            this.lblLoanProduct.TabIndex = 18;
+            this.lblLoanProduct.Text = "Loan Product:";
             // 
             // txtCollateralOwner
             // 
@@ -266,35 +288,39 @@
             this.dgvLoanApplications.ReadOnly = true;
             this.dgvLoanApplications.RowHeadersVisible = false;
             this.dgvLoanApplications.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvLoanApplications.Size = new System.Drawing.Size(1120, 300);
+            this.dgvLoanApplications.Size = new System.Drawing.Size(1120, 225);
             this.dgvLoanApplications.TabIndex = 2;
+            this.dgvLoanApplications.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvLoanApplications_CellClick);
             // 
             // btnSave
             // 
-            this.btnSave.Location = new System.Drawing.Point(30, 703);
+            this.btnSave.Location = new System.Drawing.Point(30, 614);
             this.btnSave.Name = "btnSave";
             this.btnSave.Size = new System.Drawing.Size(140, 35);
             this.btnSave.TabIndex = 3;
             this.btnSave.Text = "Save Application";
             this.btnSave.UseVisualStyleBackColor = true;
+            this.btnSave.Click += new System.EventHandler(this.btnSave_Click);
             // 
             // btnUpdate
             // 
-            this.btnUpdate.Location = new System.Drawing.Point(180, 703);
+            this.btnUpdate.Location = new System.Drawing.Point(180, 614);
             this.btnUpdate.Name = "btnUpdate";
             this.btnUpdate.Size = new System.Drawing.Size(150, 35);
             this.btnUpdate.TabIndex = 4;
             this.btnUpdate.Text = "Update Application";
             this.btnUpdate.UseVisualStyleBackColor = true;
+            this.btnUpdate.Click += new System.EventHandler(this.btnUpdate_Click);
             // 
             // btnClear
             // 
-            this.btnClear.Location = new System.Drawing.Point(340, 703);
+            this.btnClear.Location = new System.Drawing.Point(340, 614);
             this.btnClear.Name = "btnClear";
             this.btnClear.Size = new System.Drawing.Size(100, 35);
             this.btnClear.TabIndex = 5;
             this.btnClear.Text = "Clear";
             this.btnClear.UseVisualStyleBackColor = true;
+            this.btnClear.Click += new System.EventHandler(this.btnClear_Click);
             // 
             // lblStatusFilter
             // 
@@ -313,6 +339,7 @@
             this.cmbStatusFilter.Name = "cmbStatusFilter";
             this.cmbStatusFilter.Size = new System.Drawing.Size(200, 21);
             this.cmbStatusFilter.TabIndex = 18;
+            this.cmbStatusFilter.SelectedIndexChanged += new System.EventHandler(this.cmbStatusFilter_SelectedIndexChanged);
             // 
             // btnRefresh
             // 
@@ -322,32 +349,43 @@
             this.btnRefresh.TabIndex = 19;
             this.btnRefresh.Text = "Refresh";
             this.btnRefresh.UseVisualStyleBackColor = true;
+            this.btnRefresh.Click += new System.EventHandler(this.btnRefresh_Click);
             // 
-            // lblLoanProduct
+            // txtSearch
             // 
-            this.lblLoanProduct.AutoSize = true;
-            this.lblLoanProduct.Location = new System.Drawing.Point(20, 70);
-            this.lblLoanProduct.Name = "lblLoanProduct";
-            this.lblLoanProduct.Size = new System.Drawing.Size(81, 15);
-            this.lblLoanProduct.TabIndex = 18;
-            this.lblLoanProduct.Text = "Loan Product:";
+            this.txtSearch.Location = new System.Drawing.Point(560, 355);
+            this.txtSearch.Name = "txtSearch";
+            this.txtSearch.Size = new System.Drawing.Size(270, 20);
+            this.txtSearch.TabIndex = 20;
             // 
-            // cmbLoanProduct
+            // btnSearch
             // 
-            this.cmbLoanProduct.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbLoanProduct.FormattingEnabled = true;
-            this.cmbLoanProduct.Location = new System.Drawing.Point(120, 67);
-            this.cmbLoanProduct.Name = "cmbLoanProduct";
-            this.cmbLoanProduct.Size = new System.Drawing.Size(300, 23);
-            this.cmbLoanProduct.TabIndex = 19;
-            this.cmbLoanProduct.SelectedIndexChanged += new System.EventHandler(this.cmbLoanProduct_SelectedIndexChanged);
+            this.btnSearch.Location = new System.Drawing.Point(836, 347);
+            this.btnSearch.Name = "btnSearch";
+            this.btnSearch.Size = new System.Drawing.Size(100, 30);
+            this.btnSearch.TabIndex = 21;
+            this.btnSearch.Text = "Search";
+            this.btnSearch.UseVisualStyleBackColor = true;
+            this.btnSearch.Click += new System.EventHandler(this.btnSearch_Click);
+            // 
+            // lblSearch
+            // 
+            this.lblSearch.AutoSize = true;
+            this.lblSearch.Location = new System.Drawing.Point(510, 358);
+            this.lblSearch.Name = "lblSearch";
+            this.lblSearch.Size = new System.Drawing.Size(44, 13);
+            this.lblSearch.TabIndex = 22;
+            this.lblSearch.Text = "Search:";
             // 
             // LoanApplicationForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.SystemColors.GradientInactiveCaption;
-            this.ClientSize = new System.Drawing.Size(1184, 749);
+            this.ClientSize = new System.Drawing.Size(1184, 671);
+            this.Controls.Add(this.lblSearch);
+            this.Controls.Add(this.btnSearch);
+            this.Controls.Add(this.txtSearch);
             this.Controls.Add(this.btnRefresh);
             this.Controls.Add(this.cmbStatusFilter);
             this.Controls.Add(this.lblStatusFilter);
@@ -401,5 +439,8 @@
         private System.Windows.Forms.Button btnRefresh;
         private System.Windows.Forms.ComboBox cmbLoanProduct;
         private System.Windows.Forms.Label lblLoanProduct;
+        private System.Windows.Forms.TextBox txtSearch;
+        private System.Windows.Forms.Button btnSearch;
+        private System.Windows.Forms.Label lblSearch;
     }
 }

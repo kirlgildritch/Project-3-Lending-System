@@ -17,9 +17,19 @@ namespace LendingSystem.Data
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    SELECT *
-                    FROM LoanApplications
-                    ORDER BY ApplicationDate DESC";
+                    SELECT
+                        la.*,
+                        c.Fullname AS CustomerName,
+                        lp.ProductName AS LoanProductName,
+                        lpt.TermMonths
+                    FROM LoanApplications la
+                    INNER JOIN Customers c
+                        ON la.CustomerId = c.CustomerId
+                    INNER JOIN LoanProductTerms lpt
+                        ON la.LoanProductTermId = lpt.LoanProductTermId
+                    INNER JOIN LoanProducts lp
+                        ON lpt.LoanProductId = lp.LoanProductId
+                    ORDER BY la.ApplicationDate DESC";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
@@ -45,9 +55,19 @@ namespace LendingSystem.Data
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    SELECT *
-                    FROM LoanApplications
-                    WHERE ApplicationId = @ApplicationId";
+                    SELECT
+                        la.*,
+                        c.Fullname AS CustomerName,
+                        lp.ProductName AS LoanProductName,
+                        lpt.TermMonths
+                    FROM LoanApplications la
+                    INNER JOIN Customers c
+                        ON la.CustomerId = c.CustomerId
+                    INNER JOIN LoanProductTerms lpt
+                        ON la.LoanProductTermId = lpt.LoanProductTermId
+                    INNER JOIN LoanProducts lp
+                        ON lpt.LoanProductId = lp.LoanProductId
+                    WHERE la.ApplicationId = @ApplicationId";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
@@ -194,10 +214,20 @@ namespace LendingSystem.Data
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    SELECT *
-                    FROM LoanApplications
-                    WHERE CustomerId = @CustomerId
-                    ORDER BY ApplicationDate DESC";
+                    SELECT
+                        la.*,
+                        c.Fullname AS CustomerName,
+                        lp.ProductName AS LoanProductName,
+                        lpt.TermMonths
+                    FROM LoanApplications la
+                    INNER JOIN Customers c
+                        ON la.CustomerId = c.CustomerId
+                    INNER JOIN LoanProductTerms lpt
+                        ON la.LoanProductTermId = lpt.LoanProductTermId
+                    INNER JOIN LoanProducts lp
+                        ON lpt.LoanProductId = lp.LoanProductId
+                    WHERE la.CustomerId = @CustomerId
+                    ORDER BY la.ApplicationDate DESC";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
@@ -225,10 +255,20 @@ namespace LendingSystem.Data
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    SELECT *
-                    FROM LoanApplications
-                    WHERE ApplicationStatus = @ApplicationStatus
-                    ORDER BY ApplicationDate DESC";
+                    SELECT
+                        la.*,
+                        c.Fullname AS CustomerName,
+                        lp.ProductName AS LoanProductName,
+                        lpt.TermMonths
+                    FROM LoanApplications la
+                    INNER JOIN Customers c
+                        ON la.CustomerId = c.CustomerId
+                    INNER JOIN LoanProductTerms lpt
+                        ON la.LoanProductTermId = lpt.LoanProductTermId
+                    INNER JOIN LoanProducts lp
+                        ON lpt.LoanProductId = lp.LoanProductId
+                    WHERE la.ApplicationStatus = @ApplicationStatus
+                    ORDER BY la.ApplicationDate DESC";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
@@ -301,6 +341,12 @@ namespace LendingSystem.Data
                 ApplicationId = Convert.ToInt32(reader["ApplicationId"]),
                 CustomerId = Convert.ToInt32(reader["CustomerId"]),
                 LoanProductTermId = Convert.ToInt32(reader["LoanProductTermId"]),
+
+                CustomerName = reader["CustomerName"].ToString(),
+                LoanProductName = reader["LoanProductName"].ToString(),
+                TermMonths = Convert.ToInt32(reader["TermMonths"]),
+
+
                 RequestedAmount = Convert.ToDecimal(reader["RequestedAmount"]),
                 LoanPurpose = reader["LoanPurpose"].ToString(),
 

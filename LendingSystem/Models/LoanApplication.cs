@@ -10,6 +10,9 @@ namespace LendingSystem.Models
         public int CustomerId { get; set; }
 
         public int LoanProductTermId { get; set; }
+        public string CustomerName { get; set; }
+        public string LoanProductName { get; set; }
+        public int TermMonths { get; set; }
 
         public decimal RequestedAmount { get; set; }
 

@@ -89,7 +89,7 @@ public void Update(LoanProductDocument document)
 
         using (SqlCommand command = new SqlCommand(query, connection))
         {
-            command.Parameters.Add("@DocumentName", SqlDbType.NVarChar, 300).Value = document.DocumentName;
+            command.Parameters.Add("@DocumentName", SqlDbType.NVarChar, 150).Value = document.DocumentName;
             command.Parameters.Add("@IsRequired", SqlDbType.Bit).Value = document.IsRequired;
             command.Parameters.Add("@LoanProductDocumentId", SqlDbType.Int).Value = document.LoanProductDocumentId;
 
@@ -128,7 +128,7 @@ public bool DocumentNameExists(int loanProductId, string documentName)
         using (SqlCommand command = new SqlCommand(query, connection))
         {
             command.Parameters.Add("@LoanProductId", SqlDbType.Int).Value = loanProductId;
-            command.Parameters.Add("@DocumentName", SqlDbType.NVarChar, 300).Value = documentName;
+            command.Parameters.Add("@DocumentName", SqlDbType.NVarChar, 150).Value = documentName;
 
             connection.Open();
 
@@ -155,7 +155,7 @@ public bool DocumentNameExists(
         using (SqlCommand command = new SqlCommand(query, connection))
         {
             command.Parameters.Add("@LoanProductId", SqlDbType.Int).Value = loanProductId;
-            command.Parameters.Add("@DocumentName", SqlDbType.NVarChar, 300).Value = documentName;
+            command.Parameters.Add("@DocumentName", SqlDbType.NVarChar, 150).Value = documentName;
             command.Parameters.Add("@ExcludeLoanProductDocumentId", SqlDbType.Int).Value = excludeLoanProductDocumentId;
 
             connection.Open();

@@ -15,19 +15,22 @@ namespace LendingSystem.Data
 
     using (SqlConnection connection = DatabaseConnection.GetConnection())
     {
-        string query = @"
-            SELECT
-                LoanApplicationDocumentId,
-                ApplicationId,
-                LoanProductDocumentId,
-                IsSubmitted,
-                SubmittedAt,
-                Remarks
-            FROM LoanApplicationDocuments
-            WHERE ApplicationId = @ApplicationId
-            ORDER BY LoanApplicationDocumentId";
+                string query = @"
+                    SELECT
+                        lad.LoanApplicationDocumentId,
+                        lad.ApplicationId,
+                        lad.LoanProductDocumentId,
+                        lpd.DocumentName,
+                        lad.IsSubmitted,
+                        lad.SubmittedAt,
+                        lad.Remarks
+                    FROM LoanApplicationDocuments lad
+                    INNER JOIN LoanProductDocuments lpd
+                        ON lad.LoanProductDocumentId = lpd.LoanProductDocumentId
+                    WHERE lad.ApplicationId = @ApplicationId
+                    ORDER BY lpd.DocumentName";
 
-        using (SqlCommand command = new SqlCommand(query, connection))
+                using (SqlCommand command = new SqlCommand(query, connection))
         {
             command.Parameters.Add("@ApplicationId", SqlDbType.Int).Value = applicationId;
 
@@ -42,6 +45,7 @@ namespace LendingSystem.Data
                         LoanApplicationDocumentId = Convert.ToInt32(reader["LoanApplicationDocumentId"]),
                         ApplicationId = Convert.ToInt32(reader["ApplicationId"]),
                         LoanProductDocumentId = Convert.ToInt32(reader["LoanProductDocumentId"]),
+                        DocumentName = reader["DocumentName"].ToString(),
                         IsSubmitted = Convert.ToBoolean(reader["IsSubmitted"]),
                         SubmittedAt = reader["SubmittedAt"] == DBNull.Value
                             ? (DateTime?)null

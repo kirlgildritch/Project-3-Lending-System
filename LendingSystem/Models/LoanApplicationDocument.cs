@@ -15,5 +15,7 @@ namespace LendingSystem.Models
         public DateTime? SubmittedAt { get; set; }
 
         public string Remarks { get; set; }
+
+        public string DocumentName { get; set; }
     }
 }

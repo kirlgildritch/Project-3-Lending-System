@@ -44,9 +44,9 @@ namespace LendingSystem.Managers
 
     document.DocumentName = document.DocumentName.Trim();
 
-    if (document.DocumentName.Length > 300)
+    if (document.DocumentName.Length > 150)
     {
-        throw new ArgumentException("Document name cannot exceed 300 characters.");
+        throw new ArgumentException("Document name cannot exceed 150 characters.");
     }
 
     if (_documentRepository.DocumentNameExists(
@@ -83,9 +83,9 @@ public void Update(LoanProductDocument document)
 
     document.DocumentName = document.DocumentName.Trim();
 
-    if (document.DocumentName.Length > 300)
+    if (document.DocumentName.Length > 150)
     {
-        throw new ArgumentException("Document name cannot exceed 300 characters.");
+        throw new ArgumentException("Document name cannot exceed 150 characters.");
     }
 
     if (_documentRepository.DocumentNameExists(

@@ -125,7 +125,7 @@ namespace LendingSystem.Data
                             Customer customer = new Customer
                             {
                                 CustomerId = Convert.ToInt32(reader["CustomerId"]),
-                                Fullname = reader["FullName"].ToString(),
+                                Fullname = reader["Fullname"].ToString(),
                                 Address = reader["Address"].ToString(),
                                 ContactNumber = reader["ContactNumber"].ToString(),
 
@@ -291,30 +291,30 @@ namespace LendingSystem.Data
 
                     using (SqlCommand command = new SqlCommand(query, connection))
                     {
-                        command.Parameters.Add("@Fullname", SqlDbType.NVarChar, 300).Value =
+                        command.Parameters.Add("@Fullname", SqlDbType.NVarChar, 150).Value =
                          customer.Fullname;
 
-                        command.Parameters.Add("@Address", SqlDbType.NVarChar, 300).Value =
+                        command.Parameters.Add("@Address", SqlDbType.NVarChar, 150).Value =
                             customer.Address;
 
-                        command.Parameters.Add("@EmploymentStatus", SqlDbType.NVarChar, 100).Value =
-                            (object)customer.EmploymentStatus ?? DBNull.Value;
+                        command.Parameters.Add("@ContactNumber", SqlDbType.VarChar, 20).Value =
+                            customer.ContactNumber;
 
                         command.Parameters.Add("@EmploymentStatus", SqlDbType.NVarChar, 50).Value =
-                        (object)customer.EmploymentStatus ?? DBNull.Value;
+                            (object)customer.EmploymentStatus ?? DBNull.Value;
 
                         command.Parameters.Add("@IsActive", SqlDbType.Bit).Value =
                             customer.IsActive;
-                        command.Parameters.Add("@IdentificationType", SqlDbType.NVarChar, 100).Value =
+                        command.Parameters.Add("@IdentificationType", SqlDbType.NVarChar, 50).Value =
                         (object)customer.IdentificationType ?? DBNull.Value;
 
-                        command.Parameters.Add("@IdentificationNumber", SqlDbType.NVarChar, 200).Value =
+                        command.Parameters.Add("@IdentificationNumber", SqlDbType.NVarChar, 100).Value =
                             (object)customer.IdentificationNumber ?? DBNull.Value;
 
-                        command.Parameters.Add("@EmployerName", SqlDbType.NVarChar, 300).Value =
+                        command.Parameters.Add("@EmployerName", SqlDbType.NVarChar, 150).Value =
                             (object)customer.EmployerName ?? DBNull.Value;
 
-                        command.Parameters.Add("@Occupation", SqlDbType.NVarChar, 200).Value =
+                        command.Parameters.Add("@Occupation", SqlDbType.NVarChar, 100).Value =
                             (object)customer.Occupation ?? DBNull.Value;
 
                         SqlParameter monthlyIncomeParameter =
@@ -325,7 +325,7 @@ namespace LendingSystem.Data
                         monthlyIncomeParameter.Value =
                             (object)customer.MonthlyIncome ?? DBNull.Value;
 
-                        command.Parameters.Add("@CustomerClassification", SqlDbType.NVarChar, 60).Value =
+                        command.Parameters.Add("@CustomerClassification", SqlDbType.NVarChar, 30).Value =
                             customer.CustomerClassification;
 
                         object newId = command.ExecuteScalar();
@@ -359,7 +359,7 @@ namespace LendingSystem.Data
                 string query = @"
                 UPDATE Customers
                 SET
-                    FullName = @FullName,
+                    Fullname = @Fullname,
                     Address = @Address,
                     ContactNumber = @ContactNumber,
                     EmploymentStatus = @EmploymentStatus,
@@ -377,28 +377,28 @@ namespace LendingSystem.Data
 
                     using (SqlCommand command = new SqlCommand(query, connection))
                     {
-                        command.Parameters.Add("@FullName", SqlDbType.NVarChar, 300).Value =
+                        command.Parameters.Add("@Fullname", SqlDbType.NVarChar, 150).Value =
     customer.Fullname;
 
-                        command.Parameters.Add("@Address", SqlDbType.NVarChar, 300).Value =
+                        command.Parameters.Add("@Address", SqlDbType.NVarChar, 150).Value =
                             customer.Address;
 
                         command.Parameters.Add("@ContactNumber", SqlDbType.VarChar, 20).Value =
                             customer.ContactNumber;
 
-                        command.Parameters.Add("@EmploymentStatus", SqlDbType.NVarChar, 100).Value =
+                        command.Parameters.Add("@EmploymentStatus", SqlDbType.NVarChar, 50).Value =
                             (object)customer.EmploymentStatus ?? DBNull.Value;
 
-                        command.Parameters.Add("@IdentificationType", SqlDbType.NVarChar, 100).Value =
+                        command.Parameters.Add("@IdentificationType", SqlDbType.NVarChar, 50).Value =
                             (object)customer.IdentificationType ?? DBNull.Value;
 
-                        command.Parameters.Add("@IdentificationNumber", SqlDbType.NVarChar, 200).Value =
+                        command.Parameters.Add("@IdentificationNumber", SqlDbType.NVarChar, 100).Value =
                             (object)customer.IdentificationNumber ?? DBNull.Value;
 
-                        command.Parameters.Add("@EmployerName", SqlDbType.NVarChar, 300).Value =
+                        command.Parameters.Add("@EmployerName", SqlDbType.NVarChar, 150).Value =
                             (object)customer.EmployerName ?? DBNull.Value;
 
-                        command.Parameters.Add("@Occupation", SqlDbType.NVarChar, 200).Value =
+                        command.Parameters.Add("@Occupation", SqlDbType.NVarChar, 100).Value =
                             (object)customer.Occupation ?? DBNull.Value;
 
                         SqlParameter monthlyIncomeParameter =
@@ -409,7 +409,7 @@ namespace LendingSystem.Data
                         monthlyIncomeParameter.Value =
                             (object)customer.MonthlyIncome ?? DBNull.Value;
 
-                        command.Parameters.Add("@CustomerClassification", SqlDbType.NVarChar, 60).Value =
+                        command.Parameters.Add("@CustomerClassification", SqlDbType.NVarChar, 30).Value =
                             customer.CustomerClassification;
 
                         command.Parameters.Add("@CustomerId", SqlDbType.Int).Value =
@@ -534,7 +534,7 @@ namespace LendingSystem.Data
                             Customer customer = new Customer
                             {
                                 CustomerId = reader.GetInt32(reader.GetOrdinal("CustomerId")),
-                                Fullname = reader.GetString(reader.GetOrdinal("FullName")),
+                                Fullname = reader.GetString(reader.GetOrdinal("Fullname")),
                                 Address = reader.GetString(reader.GetOrdinal("Address")),
                                 ContactNumber = reader.GetString(reader.GetOrdinal("ContactNumber")),
 
@@ -589,7 +589,7 @@ namespace LendingSystem.Data
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
-                    command.Parameters.AddWithValue("@ContactNumber", contactNumber);
+                    command.Parameters.Add("@ContactNumber", SqlDbType.VarChar, 20).Value = contactNumber;
 
                     connection.Open();
 
@@ -613,7 +613,7 @@ namespace LendingSystem.Data
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
-                    command.Parameters.AddWithValue("@ContactNumber", contactNumber);
+                    command.Parameters.Add("@ContactNumber", SqlDbType.VarChar, 20).Value = contactNumber;
                     command.Parameters.AddWithValue("@CustomerId", excludeCustomerId);
 
                     connection.Open();

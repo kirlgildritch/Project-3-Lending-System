@@ -72,7 +72,7 @@
             // txtDocumentName
             // 
             this.txtDocumentName.Location = new System.Drawing.Point(153, 95);
-            this.txtDocumentName.MaxLength = 300;
+            this.txtDocumentName.MaxLength = 150;
             this.txtDocumentName.Name = "txtDocumentName";
             this.txtDocumentName.Size = new System.Drawing.Size(220, 20);
             this.txtDocumentName.TabIndex = 3;
