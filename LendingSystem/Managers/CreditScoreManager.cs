@@ -38,10 +38,12 @@ namespace LendingSystem.Managers
         {
             ValidateCreditScore(creditScore);
 
+            creditScore.CreditScoreValue = CalculateCreditScore(creditScore);
+
             return _creditScoreRepository.Add(creditScore);
         }
 
-        public bool Update(CreditScore creditScore)
+       public bool Update(CreditScore creditScore)
         {
             if (creditScore == null)
                 throw new ArgumentNullException(nameof(creditScore));
@@ -50,6 +52,8 @@ namespace LendingSystem.Managers
                 throw new ArgumentException("Invalid credit score ID.");
 
             ValidateCreditScore(creditScore);
+
+            creditScore.CreditScoreValue = CalculateCreditScore(creditScore);
 
             return _creditScoreRepository.Update(creditScore);
         }
