@@ -14,6 +14,7 @@ namespace LendingSystem.Models
         public string Address { get; set; }
         public string ContactNumber { get; set; }
         public string EmploymentStatus { get; set; }
+        public DateTime? EmploymentStartDate { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
         public string IdentificationType { get; set; }

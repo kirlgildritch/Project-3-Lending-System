@@ -1,3 +1,4 @@
+
 using System;
 using Microsoft.Data.SqlClient;
 using LendingSystem.Interfaces;
@@ -31,20 +32,13 @@ namespace LendingSystem.Data
                             {
                                 CreditScoreId = Convert.ToInt32(reader["CreditScoreId"]),
                                 CustomerId = Convert.ToInt32(reader["CustomerId"]),
-                                CreditScoreValue = Convert.ToInt32(reader["CreditScore"]),
+
+                                CreditScoreValue = ReadNullableInt(reader, "CreditScore"),
+
                                 AssessmentDate = Convert.ToDateTime(reader["AssessmentDate"]),
-
-                                PaymentHistoryScore = reader["PaymentHistoryScore"] == DBNull.Value
-                                ? 0
-                                : Convert.ToInt32(reader["PaymentHistoryScore"]),
-
+                                PaymentHistoryScore = Convert.ToInt32(reader["PaymentHistoryScore"]),
                                 CreditUtilizationScore = Convert.ToInt32(reader["CreditUtilizationScore"]),
-                                CreditHistoryLengthScore = Convert.ToInt32(reader["CreditHistoryLengthScore"]),
-
-                                IncomeStabilityScore = reader["IncomeStabilityScore"] == DBNull.Value
-                                ? 0
-                                : Convert.ToInt32(reader["IncomeStabilityScore"]),
-
+                                CreditHistoryLengthScore = Convert.ToInt32(reader["CreditHistoryLengthScore"]),                                IncomeStabilityScore = Convert.ToInt32(reader["IncomeStabilityScore"]),
                                 Remarks = reader["Remarks"] == DBNull.Value
                                 ? null
                                 : reader["Remarks"].ToString()
@@ -92,12 +86,24 @@ namespace LendingSystem.Data
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
                     command.Parameters.AddWithValue("@CustomerId", creditScore.CustomerId);
-                    command.Parameters.AddWithValue("@CreditScore", creditScore.CreditScoreValue);
+
+                    command.Parameters.AddWithValue("@CreditScore",
+                        (object)creditScore.CreditScoreValue ?? DBNull.Value);
+
                     command.Parameters.AddWithValue("@AssessmentDate", creditScore.AssessmentDate);
-                    command.Parameters.AddWithValue("@PaymentHistoryScore", creditScore.PaymentHistoryScore);
-                    command.Parameters.AddWithValue("@CreditUtilizationScore", creditScore.CreditUtilizationScore);
-                    command.Parameters.AddWithValue("@CreditHistoryLengthScore", creditScore.CreditHistoryLengthScore);                    
-                    command.Parameters.AddWithValue("@IncomeStabilityScore", creditScore.IncomeStabilityScore);
+
+                    command.Parameters.AddWithValue("@PaymentHistoryScore",
+                        (object)creditScore.PaymentHistoryScore ?? DBNull.Value);
+
+                    command.Parameters.AddWithValue("@CreditUtilizationScore",
+                        (object)creditScore.CreditUtilizationScore ?? DBNull.Value);
+
+                    command.Parameters.AddWithValue("@CreditHistoryLengthScore",
+                        (object)creditScore.CreditHistoryLengthScore ?? DBNull.Value);
+
+                    command.Parameters.AddWithValue("@IncomeStabilityScore",
+                        (object)creditScore.IncomeStabilityScore ?? DBNull.Value);
+
                     command.Parameters.AddWithValue("@Remarks",
                         (object)creditScore.Remarks ?? DBNull.Value);
 
@@ -118,7 +124,7 @@ namespace LendingSystem.Data
                         CustomerId = @CustomerId,
                         CreditScore = @CreditScore,
                         AssessmentDate = @AssessmentDate,
-                       PaymentHistoryScore = @PaymentHistoryScore,
+                        PaymentHistoryScore = @PaymentHistoryScore,
                         CreditUtilizationScore = @CreditUtilizationScore,
                         CreditHistoryLengthScore = @CreditHistoryLengthScore,
                         IncomeStabilityScore = @IncomeStabilityScore,
@@ -128,13 +134,16 @@ namespace LendingSystem.Data
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
                     command.Parameters.AddWithValue("@CreditScoreId", creditScore.CreditScoreId);
+
                     command.Parameters.AddWithValue("@CustomerId", creditScore.CustomerId);
-                    command.Parameters.AddWithValue("@CreditScore", creditScore.CreditScoreValue);
+
+                    command.Parameters.AddWithValue("@CreditScore",
+                        (object)creditScore.CreditScoreValue ?? DBNull.Value);
+
                     command.Parameters.AddWithValue("@AssessmentDate", creditScore.AssessmentDate);
                     command.Parameters.AddWithValue("@PaymentHistoryScore", creditScore.PaymentHistoryScore);
-                    command.Parameters.AddWithValue("@CreditUtilizationScore", creditScore.CreditUtilizationScore);
-                    command.Parameters.AddWithValue("@CreditHistoryLengthScore", creditScore.CreditHistoryLengthScore);                    
-                    command.Parameters.AddWithValue("@IncomeStabilityScore", creditScore.IncomeStabilityScore);
+command.Parameters.AddWithValue("@CreditUtilizationScore", creditScore.CreditUtilizationScore);
+command.Parameters.AddWithValue("@CreditHistoryLengthScore", creditScore.CreditHistoryLengthScore);                    command.Parameters.AddWithValue("@IncomeStabilityScore", creditScore.IncomeStabilityScore);
                     command.Parameters.AddWithValue("@Remarks",
                         (object)creditScore.Remarks ?? DBNull.Value);
 
@@ -143,6 +152,13 @@ namespace LendingSystem.Data
                     return command.ExecuteNonQuery() > 0;
                 }
             }
+        }
+
+        private static int? ReadNullableInt(SqlDataReader reader, string columnName)
+        {
+            return reader[columnName] == DBNull.Value
+                ? (int?)null
+                : Convert.ToInt32(reader[columnName]);
         }
     }
 }
