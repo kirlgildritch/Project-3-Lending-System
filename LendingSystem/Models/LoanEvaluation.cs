@@ -8,7 +8,7 @@ namespace LendingSystem.Models
 
         public int ApplicationId { get; set; }
 
-        public int CreditScore { get; set; }
+        public int? CreditScore { get; set; }
 
         public int ExistingLoanCount { get; set; }
 
@@ -18,6 +18,6 @@ namespace LendingSystem.Models
 
         public DateTime EvaluatedAt { get; set; }
 
-        public int EvaluatedBy { get; set; }
+        public int? EvaluatedBy { get; set; }
     }
 }

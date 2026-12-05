@@ -26,5 +26,33 @@ namespace LendingSystem.Data
                 }
             }
         }
+        public bool HasLoanWithStatus(int customerId, string loanStatus)
+{
+    using (SqlConnection connection = DatabaseConnection.GetConnection())
+    {
+        string query = @"
+            SELECT CASE
+                WHEN EXISTS
+                (
+                    SELECT 1
+                    FROM Loans
+                    WHERE CustomerId = @CustomerId
+                      AND LoanStatus = @LoanStatus
+                )
+                THEN 1
+                ELSE 0
+            END;";
+
+        using (SqlCommand command = new SqlCommand(query, connection))
+        {
+            command.Parameters.AddWithValue("@CustomerId", customerId);
+            command.Parameters.AddWithValue("@LoanStatus", loanStatus);
+
+            connection.Open();
+
+            return Convert.ToInt32(command.ExecuteScalar()) == 1;
+        }
+    }
+}
     }
 }

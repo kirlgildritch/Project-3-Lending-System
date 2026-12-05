@@ -34,14 +34,14 @@ namespace LendingSystem.Data
                                 CustomerId = Convert.ToInt32(reader["CustomerId"]),
 
                                 CreditScoreValue = ReadNullableInt(reader, "CreditScore"),
-
                                 AssessmentDate = Convert.ToDateTime(reader["AssessmentDate"]),
-                                PaymentHistoryScore = Convert.ToInt32(reader["PaymentHistoryScore"]),
-                                CreditUtilizationScore = Convert.ToInt32(reader["CreditUtilizationScore"]),
-                                CreditHistoryLengthScore = Convert.ToInt32(reader["CreditHistoryLengthScore"]),                                IncomeStabilityScore = Convert.ToInt32(reader["IncomeStabilityScore"]),
+                                PaymentHistoryScore = ReadNullableInt(reader, "PaymentHistoryScore"),
+                                CreditUtilizationScore = ReadNullableInt(reader, "CreditUtilizationScore"),
+                                CreditHistoryLengthScore = ReadNullableInt(reader, "CreditHistoryLengthScore"),
+                                IncomeStabilityScore = ReadNullableInt(reader, "IncomeStabilityScore"),
                                 Remarks = reader["Remarks"] == DBNull.Value
-                                ? null
-                                : reader["Remarks"].ToString()
+                                    ? null
+                                    : reader["Remarks"].ToString()
                             };
                         }
                     }
