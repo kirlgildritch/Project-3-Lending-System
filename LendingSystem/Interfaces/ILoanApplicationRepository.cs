@@ -17,12 +17,24 @@ namespace LendingSystem.Interfaces
 
         List<LoanApplication> GetByStatus(string status);
 
-        bool RecordEvaluation(int applicationId, int evaluatedBy);
+        bool RecordEvaluation(int applicationId, int? evaluatedBy);
 
         bool Approve(int applicationId, decimal approvedAmount,
             int approvedBy, string approvalRemarks);
 
         bool Reject(int applicationId, int rejectedBy,
             string rejectionReason);
+            
+        int ApproveWithDecision(
+            LoanApprovalDecision decision,
+            string approvalRemarks);
+            
+        int RejectWithDecision(
+            LoanApprovalDecision decision,
+            string rejectionReason);
+
+            int ConditionallyApproveWithConditions(
+                LoanApprovalDecision decision,
+                List<LoanApprovalCondition> conditions);
     }
 }

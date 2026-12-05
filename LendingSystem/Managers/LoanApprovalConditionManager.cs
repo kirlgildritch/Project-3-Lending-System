@@ -22,7 +22,25 @@ namespace LendingSystem.Managers
 
             return _conditionRepository.GetByApplicationId(applicationId);
         }
+        public bool AreAllConditionsSatisfied(int applicationId)
+{
+    if (applicationId <= 0)
+        throw new ArgumentException("Invalid application ID.");
 
+    List<LoanApprovalCondition> conditions =
+        _conditionRepository.GetByApplicationId(applicationId);
+
+    if (conditions.Count == 0)
+        return false;
+
+    foreach (LoanApprovalCondition condition in conditions)
+    {
+        if (!condition.IsSatisfied)
+            return false;
+    }
+
+    return true;
+}
         public int Add(LoanApprovalCondition condition)
         {
             ValidateCondition(condition);

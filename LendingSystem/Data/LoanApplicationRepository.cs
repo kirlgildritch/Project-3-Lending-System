@@ -288,7 +288,8 @@ namespace LendingSystem.Data
 
             return applications;
         }
-        public bool RecordEvaluation(int applicationId, int evaluatedBy)
+       
+public bool RecordEvaluation(int applicationId, int? evaluatedBy)
 {
     using (SqlConnection connection = DatabaseConnection.GetConnection())
     {
@@ -346,8 +347,13 @@ namespace LendingSystem.Data
 
                 using (SqlCommand command = new SqlCommand(query, connection, transaction))
                 {
-                    command.Parameters.Add("@ApplicationId", SqlDbType.Int).Value = applicationId;
-                    command.Parameters.Add("@EvaluatedBy", SqlDbType.Int).Value = evaluatedBy;
+                    command.Parameters.Add("@ApplicationId", SqlDbType.Int).Value =
+                        applicationId;
+
+                    command.Parameters.Add("@EvaluatedBy", SqlDbType.Int).Value =
+                        evaluatedBy.HasValue
+                            ? (object)evaluatedBy.Value
+                            : DBNull.Value;
 
                     int result = Convert.ToInt32(command.ExecuteScalar());
 
@@ -363,6 +369,8 @@ namespace LendingSystem.Data
             }
         }
     }
+}
+
 }
 
         private void AddApplicationParameters(SqlCommand command, LoanApplication application)
@@ -645,6 +653,395 @@ public bool Reject(
 
                     return result == 1;
                 }
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
+        }
+    }
+}
+public int ApproveWithDecision(
+    LoanApprovalDecision decision,
+    string approvalRemarks)
+{
+    using (SqlConnection connection = DatabaseConnection.GetConnection())
+    {
+        connection.Open();
+
+        using (SqlTransaction transaction = connection.BeginTransaction())
+        {
+            try
+            {
+                string query = @"
+                    DECLARE @PreviousStatus NVARCHAR(30);
+                    DECLARE @NewDecisionId INT;
+
+                    SELECT @PreviousStatus = ApplicationStatus
+                    FROM LoanApplications WITH (UPDLOCK, HOLDLOCK)
+                    WHERE ApplicationId = @ApplicationId;
+
+                    IF @PreviousStatus IS NULL
+                       OR @PreviousStatus <> 'Under Review'
+                    BEGIN
+                        SELECT CAST(0 AS INT);
+                    END
+                    ELSE
+                    BEGIN
+                        INSERT INTO LoanApprovalDecisions
+                        (
+                            ApplicationId,
+                            ApprovalLevel,
+                            ApproverId,
+                            Decision,
+                            ApprovedAmount,
+                            Remarks
+                        )
+                        VALUES
+                        (
+                            @ApplicationId,
+                            @ApprovalLevel,
+                            @ApproverId,
+                            'Approved',
+                            @ApprovedAmount,
+                            @DecisionRemarks
+                        );
+
+                        SET @NewDecisionId = SCOPE_IDENTITY();
+
+                        UPDATE LoanApplications
+                        SET
+                            ApplicationStatus = 'Approved',
+                            ApprovedAmount = @ApprovedAmount,
+                            ApprovedAt = SYSDATETIME(),
+                            ApprovedBy = @ApproverId,
+                            ApprovalRemarks = @ApprovalRemarks
+                        WHERE ApplicationId = @ApplicationId;
+
+                        INSERT INTO LoanApplicationHistory
+                        (
+                            ApplicationId,
+                            PreviousStatus,
+                            NewStatus,
+                            Remarks,
+                            ChangedAt,
+                            ChangedBy
+                        )
+                        VALUES
+                        (
+                            @ApplicationId,
+                            @PreviousStatus,
+                            'Approved',
+                            LEFT(@ApprovalRemarks, 255),
+                            SYSDATETIME(),
+                            @ApproverId
+                        );
+
+                        SELECT @NewDecisionId;
+                    END";
+
+                using (SqlCommand command = new SqlCommand(
+                    query, connection, transaction))
+                {
+                    command.Parameters.Add("@ApplicationId", SqlDbType.Int)
+                        .Value = decision.ApplicationId;
+
+                    command.Parameters.Add("@ApprovalLevel", SqlDbType.Int)
+                        .Value = decision.ApprovalLevel;
+
+                    command.Parameters.Add("@ApproverId", SqlDbType.Int)
+                        .Value = decision.ApproverId;
+
+                    SqlParameter amountParameter =
+                        command.Parameters.Add(
+                            "@ApprovedAmount", SqlDbType.Decimal);
+
+                    amountParameter.Precision = 18;
+                    amountParameter.Scale = 2;
+                    amountParameter.Value = decision.ApprovedAmount.Value;
+
+                    command.Parameters.Add(
+                        "@DecisionRemarks", SqlDbType.NVarChar, 1000)
+                        .Value = string.IsNullOrWhiteSpace(decision.Remarks)
+                            ? (object)DBNull.Value
+                            : decision.Remarks;
+
+                    command.Parameters.Add(
+                        "@ApprovalRemarks", SqlDbType.NVarChar, 1000)
+                        .Value = string.IsNullOrWhiteSpace(approvalRemarks)
+                            ? (object)DBNull.Value
+                            : approvalRemarks;
+
+                    int decisionId = Convert.ToInt32(
+                        command.ExecuteScalar());
+
+                    if (decisionId == 0)
+                    {
+                        transaction.Rollback();
+                        return 0;
+                    }
+
+                    transaction.Commit();
+
+                    return decisionId;
+                }
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
+        }
+    }
+}
+
+public int RejectWithDecision(
+    LoanApprovalDecision decision,
+    string rejectionReason)
+{
+    using (SqlConnection connection = DatabaseConnection.GetConnection())
+    {
+        connection.Open();
+
+        using (SqlTransaction transaction = connection.BeginTransaction())
+        {
+            try
+            {
+                string query = @"
+                    DECLARE @PreviousStatus NVARCHAR(30);
+                    DECLARE @NewDecisionId INT;
+
+                    SELECT @PreviousStatus = ApplicationStatus
+                    FROM LoanApplications WITH (UPDLOCK, HOLDLOCK)
+                    WHERE ApplicationId = @ApplicationId;
+
+                    IF @PreviousStatus IS NULL
+                       OR @PreviousStatus <> 'Under Review'
+                    BEGIN
+                        SELECT CAST(0 AS INT);
+                    END
+                    ELSE
+                    BEGIN
+                        INSERT INTO LoanApprovalDecisions
+                        (
+                            ApplicationId,
+                            ApprovalLevel,
+                            ApproverId,
+                            Decision,
+                            ApprovedAmount,
+                            Remarks
+                        )
+                        VALUES
+                        (
+                            @ApplicationId,
+                            @ApprovalLevel,
+                            @ApproverId,
+                            'Rejected',
+                            NULL,
+                            @DecisionRemarks
+                        );
+
+                        SET @NewDecisionId = SCOPE_IDENTITY();
+
+                        UPDATE LoanApplications
+                        SET
+                            ApplicationStatus = 'Rejected',
+                            RejectedAt = SYSDATETIME(),
+                            RejectedBy = @ApproverId,
+                            ApprovalRemarks = @RejectionReason
+                        WHERE ApplicationId = @ApplicationId;
+
+                        INSERT INTO LoanApplicationHistory
+                        (
+                            ApplicationId,
+                            PreviousStatus,
+                            NewStatus,
+                            Remarks,
+                            ChangedAt,
+                            ChangedBy
+                        )
+                        VALUES
+                        (
+                            @ApplicationId,
+                            @PreviousStatus,
+                            'Rejected',
+                            LEFT(@RejectionReason, 255),
+                            SYSDATETIME(),
+                            @ApproverId
+                        );
+
+                        SELECT @NewDecisionId;
+                    END";
+
+                using (SqlCommand command = new SqlCommand(
+                    query, connection, transaction))
+                {
+                    command.Parameters.Add("@ApplicationId", SqlDbType.Int)
+                        .Value = decision.ApplicationId;
+
+                    command.Parameters.Add("@ApprovalLevel", SqlDbType.Int)
+                        .Value = decision.ApprovalLevel;
+
+                    command.Parameters.Add("@ApproverId", SqlDbType.Int)
+                        .Value = decision.ApproverId;
+
+                    command.Parameters.Add(
+                        "@DecisionRemarks", SqlDbType.NVarChar, 1000)
+                        .Value = string.IsNullOrWhiteSpace(decision.Remarks)
+                            ? (object)DBNull.Value
+                            : decision.Remarks;
+
+                    command.Parameters.Add(
+                        "@RejectionReason", SqlDbType.NVarChar, 1000)
+                        .Value = rejectionReason;
+
+                    int decisionId = Convert.ToInt32(
+                        command.ExecuteScalar());
+
+                    if (decisionId == 0)
+                    {
+                        transaction.Rollback();
+                        return 0;
+                    }
+
+                    transaction.Commit();
+
+                    return decisionId;
+                }
+            }
+            catch
+            {
+                transaction.Rollback();
+                throw;
+            }
+        }
+    }
+}
+
+public int ConditionallyApproveWithConditions(
+    LoanApprovalDecision decision,
+    List<LoanApprovalCondition> conditions)
+{
+    using (SqlConnection connection = DatabaseConnection.GetConnection())
+    {
+        connection.Open();
+
+        using (SqlTransaction transaction = connection.BeginTransaction())
+        {
+            try
+            {
+                string query = @"
+                    DECLARE @CurrentStatus NVARCHAR(30);
+                    DECLARE @NewDecisionId INT;
+
+                    SELECT @CurrentStatus = ApplicationStatus
+                    FROM LoanApplications WITH (UPDLOCK, HOLDLOCK)
+                    WHERE ApplicationId = @ApplicationId;
+
+                    IF @CurrentStatus IS NULL
+                       OR @CurrentStatus <> 'Under Review'
+                    BEGIN
+                        SELECT CAST(0 AS INT);
+                    END
+                    ELSE
+                    BEGIN
+                        INSERT INTO LoanApprovalDecisions
+                        (
+                            ApplicationId,
+                            ApprovalLevel,
+                            ApproverId,
+                            Decision,
+                            ApprovedAmount,
+                            Remarks
+                        )
+                        VALUES
+                        (
+                            @ApplicationId,
+                            @ApprovalLevel,
+                            @ApproverId,
+                            'Conditional Approval',
+                            @ApprovedAmount,
+                            @Remarks
+                        );
+
+                        SET @NewDecisionId = SCOPE_IDENTITY();
+
+                        SELECT @NewDecisionId;
+                    END";
+
+                int decisionId;
+
+                using (SqlCommand command = new SqlCommand(
+                    query, connection, transaction))
+                {
+                    command.Parameters.Add("@ApplicationId", SqlDbType.Int)
+                        .Value = decision.ApplicationId;
+
+                    command.Parameters.Add("@ApprovalLevel", SqlDbType.Int)
+                        .Value = decision.ApprovalLevel;
+
+                    command.Parameters.Add("@ApproverId", SqlDbType.Int)
+                        .Value = decision.ApproverId;
+
+                    SqlParameter amountParameter =
+                        command.Parameters.Add(
+                            "@ApprovedAmount", SqlDbType.Decimal);
+
+                    amountParameter.Precision = 18;
+                    amountParameter.Scale = 2;
+                    amountParameter.Value = decision.ApprovedAmount.Value;
+
+                    command.Parameters.Add("@Remarks", SqlDbType.NVarChar, 1000)
+                        .Value = string.IsNullOrWhiteSpace(decision.Remarks)
+                            ? (object)DBNull.Value
+                            : decision.Remarks;
+
+                    decisionId = Convert.ToInt32(command.ExecuteScalar());
+                }
+
+                if (decisionId == 0)
+                {
+                    transaction.Rollback();
+                    return 0;
+                }
+
+                foreach (LoanApprovalCondition condition in conditions)
+                {
+                    string conditionQuery = @"
+                        INSERT INTO LoanApprovalConditions
+                        (
+                            ApplicationId,
+                            ConditionDescription,
+                            IsSatisfied,
+                            SatisfiedAt
+                        )
+                        VALUES
+                        (
+                            @ApplicationId,
+                            @ConditionDescription,
+                            0,
+                            NULL
+                        );";
+
+                    using (SqlCommand command = new SqlCommand(
+                        conditionQuery, connection, transaction))
+                    {
+                        command.Parameters.Add(
+                            "@ApplicationId", SqlDbType.Int)
+                            .Value = decision.ApplicationId;
+
+                        command.Parameters.Add(
+                            "@ConditionDescription", SqlDbType.NVarChar, 255)
+                            .Value = condition.ConditionDescription;
+
+                        command.ExecuteNonQuery();
+                    }
+                }
+
+                transaction.Commit();
+
+                return decisionId;
             }
             catch
             {

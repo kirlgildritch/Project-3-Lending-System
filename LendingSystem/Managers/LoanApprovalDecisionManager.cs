@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using LendingSystem.Interfaces;
+using LendingSystem.Models;
+
+namespace LendingSystem.Managers
+{
+    public class LoanApprovalDecisionManager
+    {
+        private readonly ILoanApprovalDecisionRepository _repository;
+
+        public LoanApprovalDecisionManager(
+            ILoanApprovalDecisionRepository repository)
+        {
+            _repository = repository ??
+                throw new ArgumentNullException(nameof(repository));
+        }
+
+        public List<LoanApprovalDecision> GetByApplicationId(int applicationId)
+        {
+            if (applicationId <= 0)
+                throw new ArgumentException("Invalid application ID.");
+
+            return _repository.GetByApplicationId(applicationId);
+        }
+
+        public int Add(LoanApprovalDecision decision)
+        {
+            ValidateDecision(decision);
+
+            return _repository.Add(decision);
+        }
+
+        private void ValidateDecision(LoanApprovalDecision decision)
+        {
+            if (decision == null)
+                throw new ArgumentNullException(nameof(decision));
+
+            if (decision.ApplicationId <= 0)
+                throw new ArgumentException("Invalid application ID.");
+
+            if (decision.ApprovalLevel <= 0)
+                throw new ArgumentException("Approval level must be greater than zero.");
+
+            if (decision.ApproverId <= 0)
+                throw new ArgumentException("Invalid approver ID.");
+
+            if (string.IsNullOrWhiteSpace(decision.Decision))
+                throw new ArgumentException("Decision is required.");
+
+            string[] allowedDecisions =
+            {
+                "Approved",
+                "Rejected",
+                "Conditional Approval",
+                "Recommended for Next Level"
+            };
+
+            if (Array.IndexOf(allowedDecisions, decision.Decision) < 0)
+                throw new ArgumentException("Invalid approval decision.");
+
+            if (decision.ApprovedAmount.HasValue &&
+                decision.ApprovedAmount.Value < 0)
+            {
+                throw new ArgumentException("Approved amount cannot be negative.");
+            }
+
+            if (decision.Decision == "Approved" &&
+                !decision.ApprovedAmount.HasValue)
+            {
+                throw new ArgumentException(
+                    "Approved amount is required for an approval decision.");
+            }
+
+            if (decision.Remarks != null &&
+                decision.Remarks.Length > 1000)
+            {
+                throw new ArgumentException(
+                    "Remarks cannot exceed 1000 characters.");
+            }
+        }
+    }
+}

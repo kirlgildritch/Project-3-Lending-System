@@ -162,6 +162,219 @@ namespace LendingSystem.Managers
             }
         }
 
+public bool RecordEvaluation(int applicationId, int? evaluatedBy)
+{
+    if (applicationId <= 0)
+        throw new ArgumentException("Invalid application ID.");
+
+    if (evaluatedBy.HasValue && evaluatedBy.Value <= 0)
+        throw new ArgumentException("Invalid evaluator ID.");
+
+    return _loanApplicationRepository.RecordEvaluation(
+        applicationId,
+        evaluatedBy);
+}
+
+    public bool Approve(
+    int applicationId,
+    decimal approvedAmount,
+    int approvedBy,
+    string approvalRemarks)
+{
+    if (applicationId <= 0)
+        throw new ArgumentException("Invalid application ID.");
+
+    if (approvedBy <= 0)
+        throw new ArgumentException("Invalid approver ID.");
+
+    if (approvedAmount <= 0)
+        throw new ArgumentException("Approved amount must be greater than zero.");
+
+    LoanApplication application = GetById(applicationId);
+
+    if (application == null)
+        throw new ArgumentException("Loan application not found.");
+
+    if (approvedAmount > application.RequestedAmount)
+        throw new ArgumentException(
+            "Approved amount cannot exceed the requested amount.");
+
+    if (approvalRemarks != null && approvalRemarks.Length > 500)
+        throw new ArgumentException("Approval remarks cannot exceed 500 characters.");
+
+    return _loanApplicationRepository.Approve(
+        applicationId,
+        approvedAmount,
+        approvedBy,
+        approvalRemarks);
+}
+
+public bool Reject(
+    int applicationId,
+    int rejectedBy,
+    string rejectionReason)
+{
+    if (applicationId <= 0)
+        throw new ArgumentException("Invalid application ID.");
+
+    if (rejectedBy <= 0)
+        throw new ArgumentException("Invalid rejector ID.");
+
+    if (string.IsNullOrWhiteSpace(rejectionReason))
+        throw new ArgumentException("Rejection reason is required.");
+
+    if (rejectionReason.Length > 500)
+        throw new ArgumentException("Rejection reason cannot exceed 500 characters.");
+
+    LoanApplication application = GetById(applicationId);
+
+    if (application == null)
+        throw new ArgumentException("Loan application not found.");
+
+    return _loanApplicationRepository.Reject(
+        applicationId,
+        rejectedBy,
+        rejectionReason);
+}
+
+public bool ApproveWithDecision(
+    LoanApprovalDecision decision,
+    string approvalRemarks)
+{
+    if (decision == null)
+        throw new ArgumentNullException(nameof(decision));
+
+    if (decision.ApplicationId <= 0)
+        throw new ArgumentException("Invalid application ID.");
+
+    if (decision.ApprovalLevel <= 0)
+        throw new ArgumentException("Invalid approval level.");
+
+    if (decision.ApproverId <= 0)
+        throw new ArgumentException("Invalid approver ID.");
+
+    if (decision.Decision != "Approved")
+        throw new ArgumentException("Invalid approval decision.");
+
+    if (!decision.ApprovedAmount.HasValue ||
+        decision.ApprovedAmount.Value <= 0)
+    {
+        throw new ArgumentException(
+            "Approved amount must be greater than zero.");
+    }
+
+    if (approvalRemarks != null && approvalRemarks.Length > 1000)
+        throw new ArgumentException(
+            "Approval remarks cannot exceed 1000 characters.");
+
+    LoanApplication application = GetById(decision.ApplicationId);
+
+    if (application == null)
+        throw new ArgumentException("Loan application not found.");
+
+    if (decision.ApprovedAmount.Value > application.RequestedAmount)
+        throw new ArgumentException(
+            "Approved amount cannot exceed the requested amount.");
+
+    return _loanApplicationRepository.ApproveWithDecision(
+        decision,
+        approvalRemarks);
+}
+
+public int RejectWithDecision(
+    LoanApprovalDecision decision,
+    string rejectionReason)
+{
+    if (decision == null)
+        throw new ArgumentNullException(nameof(decision));
+
+    if (decision.ApplicationId <= 0)
+        throw new ArgumentException("Invalid application ID.");
+
+    if (decision.ApprovalLevel <= 0)
+        throw new ArgumentException("Invalid approval level.");
+
+    if (decision.ApproverId <= 0)
+        throw new ArgumentException("Invalid approver ID.");
+
+    if (decision.Decision != "Rejected")
+        throw new ArgumentException("Invalid rejection decision.");
+
+    if (string.IsNullOrWhiteSpace(rejectionReason))
+        throw new ArgumentException("Rejection reason is required.");
+
+    if (rejectionReason.Length > 1000)
+        throw new ArgumentException(
+            "Rejection reason cannot exceed 1000 characters.");
+
+    LoanApplication application = GetById(decision.ApplicationId);
+
+    if (application == null)
+        throw new ArgumentException("Loan application not found.");
+
+    return _loanApplicationRepository.RejectWithDecision(
+        decision,
+        rejectionReason);
+}
+public int ConditionallyApproveWithConditions(
+    LoanApprovalDecision decision,
+    List<LoanApprovalCondition> conditions)
+{
+    if (decision == null)
+        throw new ArgumentNullException(nameof(decision));
+
+    if (decision.ApplicationId <= 0)
+        throw new ArgumentException("Invalid application ID.");
+
+    if (decision.ApprovalLevel <= 0)
+        throw new ArgumentException("Invalid approval level.");
+
+    if (decision.ApproverId <= 0)
+        throw new ArgumentException("Invalid approver ID.");
+
+    if (decision.Decision != "Conditional Approval")
+        throw new ArgumentException("Invalid approval decision.");
+
+    if (!decision.ApprovedAmount.HasValue ||
+        decision.ApprovedAmount.Value <= 0)
+    {
+        throw new ArgumentException(
+            "Approved amount must be greater than zero.");
+    }
+
+    if (conditions == null || conditions.Count == 0)
+        throw new ArgumentException(
+            "At least one approval condition is required.");
+
+    LoanApplication application = GetById(decision.ApplicationId);
+
+    if (application == null)
+        throw new ArgumentException("Loan application not found.");
+
+    if (decision.ApprovedAmount.Value > application.RequestedAmount)
+        throw new ArgumentException(
+            "Approved amount cannot exceed the requested amount.");
+
+    foreach (LoanApprovalCondition condition in conditions)
+    {
+        if (condition == null ||
+            string.IsNullOrWhiteSpace(condition.ConditionDescription))
+        {
+            throw new ArgumentException(
+                "Every approval condition must have a description.");
+        }
+
+        if (condition.ConditionDescription.Trim().Length > 255)
+        {
+            throw new ArgumentException(
+                "Condition descriptions cannot exceed 255 characters.");
+        }
+    }
+
+    return _loanApplicationRepository.ConditionallyApproveWithConditions(
+        decision,
+        conditions);
+}
 
     }
 }
