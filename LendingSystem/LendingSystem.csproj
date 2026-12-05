@@ -159,6 +159,7 @@
     <Compile Include="Calculators\CreditScoreCalculator.cs" />
     <Compile Include="Calculators\CreditUtilizationCalculator.cs" />
     <Compile Include="Calculators\IncomeStabilityCalculator.cs" />
+    <Compile Include="Calculators\LoanEvaluator.cs" />
     <Compile Include="Calculators\PaymentHistoryCalculator.cs" />
     <Compile Include="Exceptions\NotAssessedException.cs" />
     <Compile Include="Forms\CustomerForm.cs">
