@@ -16,7 +16,8 @@ namespace LendingSystem
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new LoanApplicationDocumentForm());
+            
+            Application.Run(new CustomerForm());
         }
     }
 }

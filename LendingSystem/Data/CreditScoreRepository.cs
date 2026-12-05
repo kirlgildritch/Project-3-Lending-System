@@ -33,12 +33,21 @@ namespace LendingSystem.Data
                                 CustomerId = Convert.ToInt32(reader["CustomerId"]),
                                 CreditScoreValue = Convert.ToInt32(reader["CreditScore"]),
                                 AssessmentDate = Convert.ToDateTime(reader["AssessmentDate"]),
-                                PaymentHistoryScore = Convert.ToInt32(reader["PaymentHistoryScore"]),
+
+                                PaymentHistoryScore = reader["PaymentHistoryScore"] == DBNull.Value
+                                ? 0
+                                : Convert.ToInt32(reader["PaymentHistoryScore"]),
+
                                 CreditUtilizationScore = Convert.ToInt32(reader["CreditUtilizationScore"]),
-                                CreditHistoryLengthScore = Convert.ToInt32(reader["CreditHistoryLengthScore"]),                                IncomeStabilityScore = Convert.ToInt32(reader["IncomeStabilityScore"]),
+                                CreditHistoryLengthScore = Convert.ToInt32(reader["CreditHistoryLengthScore"]),
+
+                                IncomeStabilityScore = reader["IncomeStabilityScore"] == DBNull.Value
+                                ? 0
+                                : Convert.ToInt32(reader["IncomeStabilityScore"]),
+
                                 Remarks = reader["Remarks"] == DBNull.Value
-                                    ? null
-                                    : reader["Remarks"].ToString()
+                                ? null
+                                : reader["Remarks"].ToString()
                             };
                         }
                     }
@@ -52,6 +61,7 @@ namespace LendingSystem.Data
         {
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
+
                 string query = @"
                     INSERT INTO CreditScores
                     (
@@ -65,7 +75,6 @@ namespace LendingSystem.Data
                         Remarks
                     )
                     VALUES
-                    VALUES
                     (
                         @CustomerId,
                         @CreditScore,
@@ -78,6 +87,7 @@ namespace LendingSystem.Data
                     );
 
                     SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
@@ -122,8 +132,9 @@ namespace LendingSystem.Data
                     command.Parameters.AddWithValue("@CreditScore", creditScore.CreditScoreValue);
                     command.Parameters.AddWithValue("@AssessmentDate", creditScore.AssessmentDate);
                     command.Parameters.AddWithValue("@PaymentHistoryScore", creditScore.PaymentHistoryScore);
-command.Parameters.AddWithValue("@CreditUtilizationScore", creditScore.CreditUtilizationScore);
-command.Parameters.AddWithValue("@CreditHistoryLengthScore", creditScore.CreditHistoryLengthScore);                    command.Parameters.AddWithValue("@IncomeStabilityScore", creditScore.IncomeStabilityScore);
+                    command.Parameters.AddWithValue("@CreditUtilizationScore", creditScore.CreditUtilizationScore);
+                    command.Parameters.AddWithValue("@CreditHistoryLengthScore", creditScore.CreditHistoryLengthScore);                    
+                    command.Parameters.AddWithValue("@IncomeStabilityScore", creditScore.IncomeStabilityScore);
                     command.Parameters.AddWithValue("@Remarks",
                         (object)creditScore.Remarks ?? DBNull.Value);
 

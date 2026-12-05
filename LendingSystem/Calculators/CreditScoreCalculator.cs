@@ -26,13 +26,7 @@ namespace LendingSystem.Calculators
                 totalScore,
                 System.MidpointRounding.AwayFromZero);
         }
-        public void TestCalculation()
-        {
-            int result = Calculate(80, 90, 70, 85);
-
-            System.Diagnostics.Debug.WriteLine(
-                "Calculated Credit Score: " + result);
-        }
+        
 
     }
 }
