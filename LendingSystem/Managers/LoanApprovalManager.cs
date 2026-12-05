@@ -315,7 +315,11 @@ public int FinalizeConditionalApproval(
         throw new InvalidOperationException(
             "The application does not have a pending conditional approval.");
     }
-
+    if (previousDecision.ApproverId == approverId)
+    {
+        throw new InvalidOperationException(
+            "A different authorized approver must finalize a conditional approval.");
+    }
     if (!_conditionManager.AreAllConditionsSatisfied(applicationId))
         throw new InvalidOperationException(
             "All approval conditions must be satisfied first.");
