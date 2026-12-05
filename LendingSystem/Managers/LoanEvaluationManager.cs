@@ -50,8 +50,13 @@ namespace LendingSystem.Managers
             if (evaluation.ApplicationId <= 0)
                 throw new ArgumentException("Please select a valid loan application.");
 
-            if (evaluation.CreditScore < 0)
-                throw new ArgumentException("Credit score cannot be negative.");
+            if (evaluation.CreditScore.HasValue &&
+                (evaluation.CreditScore.Value < 0 ||
+                evaluation.CreditScore.Value > 100))
+            {
+                throw new ArgumentException(
+                    "Credit score must be between 0 and 100.");
+            }
 
             if (evaluation.ExistingLoanCount < 0)
                 throw new ArgumentException("Existing loan count cannot be negative.");
@@ -59,17 +64,20 @@ namespace LendingSystem.Managers
             if (string.IsNullOrWhiteSpace(evaluation.EvaluationResult))
                 throw new ArgumentException("Please enter an evaluation result.");
 
-            if (evaluation.EvaluationResult.Length > 255)
-                throw new ArgumentException("Evaluation result cannot exceed 255 characters.");
+          if (evaluation.EvaluationResult.Length > 60)
+                throw new ArgumentException("Evaluation result cannot exceed 60 characters.");
 
             if (!string.IsNullOrWhiteSpace(evaluation.EvaluationRemarks) &&
-                evaluation.EvaluationRemarks.Length > 255)
+                evaluation.EvaluationRemarks.Length > 1000)
             {
-                throw new ArgumentException("Evaluation remarks cannot exceed 255 characters.");
+                throw new ArgumentException("Evaluation remarks cannot exceed 1000 characters.");
             }
 
-            if (evaluation.EvaluatedBy <= 0)
+           if (evaluation.EvaluatedBy.HasValue &&
+                evaluation.EvaluatedBy.Value <= 0)
+            {
                 throw new ArgumentException("Invalid evaluator ID.");
+            }
         }
     }
 }
