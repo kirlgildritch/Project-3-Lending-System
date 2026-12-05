@@ -2,6 +2,7 @@ using LendingSystem.Managers;
 using System;
 using System.Collections.Generic;
 using LendingSystem.Exceptions;
+using LendingSystem.Models;
 namespace LendingSystem.Managers
 {
     public class CreditAssessmentManager

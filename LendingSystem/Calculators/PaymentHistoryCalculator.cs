@@ -25,7 +25,7 @@ namespace LendingSystem.Calculators
                 .ToList();
 
             if (!eligibleSchedules.Any())
-                tthrow new NotAssessedException(
+                throw new NotAssessedException(
     "Payment history cannot be assessed because no eligible installments were found within the last 12 months.");
 
             int latePayments = 0;

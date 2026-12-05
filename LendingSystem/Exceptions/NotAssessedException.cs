@@ -1,11 +1,11 @@
 using System;
 
-namespace LendingSystem.Calculators
+namespace LendingSystem.Exceptions
 {
     public class NotAssessedException : Exception
     {
         public NotAssessedException(string message)
-            : base(message)
+            : base(message)   
         {
         }
     }
