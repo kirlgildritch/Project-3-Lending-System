@@ -2,12 +2,14 @@ using System;
 using LendingSystem.Interfaces;
 using LendingSystem.Models;
 using LendingSystem.Calculators;
+
 namespace LendingSystem.Managers
 {
     public class CreditScoreManager
     {
         private readonly ICreditScoreRepository _creditScoreRepository;
         private readonly CreditScoreCalculator _creditScoreCalculator;
+
         public CreditScoreManager(
             ICreditScoreRepository creditScoreRepository,
             CreditScoreCalculator creditScoreCalculator)
@@ -15,6 +17,7 @@ namespace LendingSystem.Managers
             _creditScoreRepository = creditScoreRepository;
             _creditScoreCalculator = creditScoreCalculator;
         }
+
         public CreditScore GetByCustomerId(int customerId)
         {
             if (customerId <= 0)
@@ -22,10 +25,21 @@ namespace LendingSystem.Managers
 
             return _creditScoreRepository.GetByCustomerId(customerId);
         }
-        public int CalculateCreditScore(CreditScore creditScore)
+
+        public int? CalculateCreditScore(CreditScore creditScore)
         {
             if (creditScore == null)
                 throw new ArgumentNullException(nameof(creditScore));
+
+            ValidateComponentScores(creditScore);
+
+            if (!creditScore.PaymentHistoryScore.HasValue ||
+                !creditScore.CreditUtilizationScore.HasValue ||
+                !creditScore.CreditHistoryLengthScore.HasValue ||
+                !creditScore.IncomeStabilityScore.HasValue)
+            {
+                return null;
+            }
 
             return _creditScoreCalculator.Calculate(
                 creditScore.PaymentHistoryScore,
@@ -38,22 +52,21 @@ namespace LendingSystem.Managers
         {
             ValidateCreditScore(creditScore);
 
-            creditScore.CreditScoreValue = CalculateCreditScore(creditScore);
+            creditScore.CreditScoreValue =
+                CalculateCreditScore(creditScore);
 
             return _creditScoreRepository.Add(creditScore);
         }
 
-       public bool Update(CreditScore creditScore)
+        public bool Update(CreditScore creditScore)
         {
-            if (creditScore == null)
-                throw new ArgumentNullException(nameof(creditScore));
+            ValidateCreditScore(creditScore);
 
             if (creditScore.CreditScoreId <= 0)
                 throw new ArgumentException("Invalid credit score ID.");
 
-            ValidateCreditScore(creditScore);
-
-            creditScore.CreditScoreValue = CalculateCreditScore(creditScore);
+            creditScore.CreditScoreValue =
+                CalculateCreditScore(creditScore);
 
             return _creditScoreRepository.Update(creditScore);
         }
@@ -66,26 +79,30 @@ namespace LendingSystem.Managers
             if (creditScore.CustomerId <= 0)
                 throw new ArgumentException("Please select a valid customer.");
 
-            if (creditScore.CreditScoreValue < 0 || creditScore.CreditScoreValue > 100)
-                throw new ArgumentException("Credit score must be between 0 and 100.");
+            ValidateComponentScores(creditScore);
 
-            if (creditScore.PaymentHistoryScore < 0 ||
-                creditScore.PaymentHistoryScore > 100 ||
-                creditScore.CreditUtilizationScore < 0 ||
-                creditScore.CreditUtilizationScore > 100 ||
-                creditScore.CreditHistoryLengthScore < 0 ||
-                creditScore.CreditHistoryLengthScore > 100 ||
-                creditScore.IncomeStabilityScore < 0 ||
-                creditScore.IncomeStabilityScore > 100)
-            {
-                throw new ArgumentException(
-                    "Individual scores must be between 0 and 100.");
-            }
-
-            if (string.IsNullOrWhiteSpace(creditScore.Remarks) == false &&
+            if (!string.IsNullOrWhiteSpace(creditScore.Remarks) &&
                 creditScore.Remarks.Length > 255)
             {
-                throw new ArgumentException("Remarks cannot exceed 255 characters.");
+                throw new ArgumentException(
+                    "Remarks cannot exceed 255 characters.");
+            }
+        }
+
+        private void ValidateComponentScores(CreditScore creditScore)
+        {
+            ValidateScore(creditScore.PaymentHistoryScore, "Payment History");
+            ValidateScore(creditScore.CreditUtilizationScore, "Credit Utilization");
+            ValidateScore(creditScore.CreditHistoryLengthScore, "Credit History Length");
+            ValidateScore(creditScore.IncomeStabilityScore, "Income Stability");
+        }
+
+        private void ValidateScore(int? score, string componentName)
+        {
+            if (score.HasValue && (score.Value < 0 || score.Value > 100))
+            {
+                throw new ArgumentException(
+                    componentName + " score must be between 0 and 100.");
             }
         }
     }

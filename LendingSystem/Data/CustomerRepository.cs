@@ -23,6 +23,7 @@ namespace LendingSystem.Data
                     Address,
                     ContactNumber,
                     EmploymentStatus,
+                    EmploymentStartDate,
                     IsActive,
                     CreatedAt,
                     IdentificationType,
@@ -54,6 +55,9 @@ namespace LendingSystem.Data
                                 EmploymentStatus = reader.IsDBNull(reader.GetOrdinal("EmploymentStatus"))
                                  ? null
                                  : reader.GetString(reader.GetOrdinal("EmploymentStatus")),
+                                 EmploymentStartDate = reader["EmploymentStartDate"] == DBNull.Value
+                                ? (DateTime?)null
+                                : Convert.ToDateTime(reader["EmploymentStartDate"]),
 
                                                         IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive")),
                                                         CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt")),
@@ -101,6 +105,7 @@ namespace LendingSystem.Data
                         Address,
                         ContactNumber,
                         EmploymentStatus,
+                        EmploymentStartDate,
                         IsActive,
                         CreatedAt,
                         IdentificationType,
@@ -132,6 +137,9 @@ namespace LendingSystem.Data
                                 EmploymentStatus = reader["EmploymentStatus"] == DBNull.Value
                                 ? null
                                 : reader["EmploymentStatus"].ToString(),
+                                EmploymentStartDate = reader["EmploymentStartDate"] == DBNull.Value
+                                ? (DateTime?)null
+                                : Convert.ToDateTime(reader["EmploymentStartDate"]),
 
                                                         IsActive = Convert.ToBoolean(reader["IsActive"]),
                                                         CreatedAt = Convert.ToDateTime(reader["CreatedAt"]),
@@ -176,6 +184,7 @@ namespace LendingSystem.Data
                     Address,
                     ContactNumber,
                     EmploymentStatus,
+                    EmploymentStartDate,
                     IsActive,
                     CreatedAt,
                     IdentificationType,
@@ -209,6 +218,9 @@ namespace LendingSystem.Data
                             EmploymentStatus = reader.IsDBNull(reader.GetOrdinal("EmploymentStatus"))
          ? null
          : reader.GetString(reader.GetOrdinal("EmploymentStatus")),
+         EmploymentStartDate = reader["EmploymentStartDate"] == DBNull.Value
+    ? (DateTime?)null
+    : Convert.ToDateTime(reader["EmploymentStartDate"]),
 
                             IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive")),
                             CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt")),
@@ -261,6 +273,7 @@ namespace LendingSystem.Data
                         Address,
                         ContactNumber,
                         EmploymentStatus,
+                        EmploymentStartDate,
                         IsActive,
                         IdentificationType,
                         IdentificationNumber,
@@ -276,6 +289,7 @@ namespace LendingSystem.Data
                         @Address,
                         @ContactNumber,
                         @EmploymentStatus,
+                        @EmploymentStartDate,
                         @IsActive,
                         @IdentificationType,
                         @IdentificationNumber,
@@ -302,6 +316,8 @@ namespace LendingSystem.Data
 
                         command.Parameters.Add("@EmploymentStatus", SqlDbType.NVarChar, 50).Value =
                             (object)customer.EmploymentStatus ?? DBNull.Value;
+                            command.Parameters.Add("@EmploymentStartDate", SqlDbType.Date).Value =
+    (object)customer.EmploymentStartDate ?? DBNull.Value;
 
                         command.Parameters.Add("@IsActive", SqlDbType.Bit).Value =
                             customer.IsActive;
@@ -363,6 +379,7 @@ namespace LendingSystem.Data
                     Address = @Address,
                     ContactNumber = @ContactNumber,
                     EmploymentStatus = @EmploymentStatus,
+                    EmploymentStartDate = @EmploymentStartDate,
                     IdentificationType = @IdentificationType,
                     IdentificationNumber = @IdentificationNumber,
                     EmployerName = @EmployerName,
@@ -389,6 +406,9 @@ namespace LendingSystem.Data
                         command.Parameters.Add("@EmploymentStatus", SqlDbType.NVarChar, 50).Value =
                             (object)customer.EmploymentStatus ?? DBNull.Value;
 
+                        command.Parameters.Add("@EmploymentStartDate", SqlDbType.Date).Value =
+    (object)customer.EmploymentStartDate ?? DBNull.Value;
+    
                         command.Parameters.Add("@IdentificationType", SqlDbType.NVarChar, 50).Value =
                             (object)customer.IdentificationType ?? DBNull.Value;
 
@@ -506,6 +526,7 @@ namespace LendingSystem.Data
                     Address,
                     ContactNumber,
                     EmploymentStatus,
+                    EmploymentStartDate,
                     IsActive,
                     CreatedAt,
                     IdentificationType,
@@ -541,6 +562,9 @@ namespace LendingSystem.Data
                                 EmploymentStatus = reader.IsDBNull(reader.GetOrdinal("EmploymentStatus"))
                                  ? null
                                  : reader.GetString(reader.GetOrdinal("EmploymentStatus")),
+                                 EmploymentStartDate = reader["EmploymentStartDate"] == DBNull.Value
+                                ? (DateTime?)null
+                                : Convert.ToDateTime(reader["EmploymentStartDate"]),
 
                                                         IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive")),
                                                         CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt")),
