@@ -696,6 +696,7 @@ public int ApproveWithDecision(
                             ApproverId,
                             Decision,
                             ApprovedAmount,
+                            IsOverride,
                             Remarks
                         )
                         VALUES
@@ -705,6 +706,7 @@ public int ApproveWithDecision(
                             @ApproverId,
                             'Approved',
                             @ApprovedAmount,
+                            @IsOverride,
                             @DecisionRemarks
                         );
 
@@ -757,9 +759,14 @@ public int ApproveWithDecision(
                         command.Parameters.Add(
                             "@ApprovedAmount", SqlDbType.Decimal);
 
+                   
+
                     amountParameter.Precision = 18;
                     amountParameter.Scale = 2;
                     amountParameter.Value = decision.ApprovedAmount.Value;
+
+                     command.Parameters.Add("@IsOverride", SqlDbType.Bit)
+    .Value = decision.IsOverride;
 
                     command.Parameters.Add(
                         "@DecisionRemarks", SqlDbType.NVarChar, 1000)
@@ -830,6 +837,7 @@ public int RejectWithDecision(
                             ApproverId,
                             Decision,
                             ApprovedAmount,
+                            IsOverride,
                             Remarks
                         )
                         VALUES
@@ -839,6 +847,7 @@ public int RejectWithDecision(
                             @ApproverId,
                             'Rejected',
                             NULL,
+                            @IsOverride,
                             @DecisionRemarks
                         );
 
@@ -885,7 +894,8 @@ public int RejectWithDecision(
 
                     command.Parameters.Add("@ApproverId", SqlDbType.Int)
                         .Value = decision.ApproverId;
-
+                    command.Parameters.Add("@IsOverride", SqlDbType.Bit)
+    .Value = decision.IsOverride;
                     command.Parameters.Add(
                         "@DecisionRemarks", SqlDbType.NVarChar, 1000)
                         .Value = string.IsNullOrWhiteSpace(decision.Remarks)
@@ -953,6 +963,7 @@ public int ConditionallyApproveWithConditions(
                             ApproverId,
                             Decision,
                             ApprovedAmount,
+                            IsOverride,
                             Remarks
                         )
                         VALUES
@@ -962,6 +973,7 @@ public int ConditionallyApproveWithConditions(
                             @ApproverId,
                             'Conditional Approval',
                             @ApprovedAmount,
+                            @IsOverride,
                             @Remarks
                         );
 
@@ -992,6 +1004,8 @@ public int ConditionallyApproveWithConditions(
                     amountParameter.Scale = 2;
                     amountParameter.Value = decision.ApprovedAmount.Value;
 
+                    command.Parameters.Add("@IsOverride", SqlDbType.Bit)
+    .Value = decision.IsOverride;
                     command.Parameters.Add("@Remarks", SqlDbType.NVarChar, 1000)
                         .Value = string.IsNullOrWhiteSpace(decision.Remarks)
                             ? (object)DBNull.Value

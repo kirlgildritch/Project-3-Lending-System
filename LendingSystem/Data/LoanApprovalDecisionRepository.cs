@@ -15,9 +15,17 @@ namespace LendingSystem.Data
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    SELECT ApprovalDecisionId, ApplicationId, ApprovalLevel,
-                           ApproverId, Decision, ApprovedAmount, Remarks, DecidedAt
-                    FROM LoanApprovalDecisions
+                   SELECT
+                    ApprovalDecisionId,
+                    ApplicationId,
+                    ApprovalLevel,
+                    ApproverId,
+                    Decision,
+                    ApprovedAmount,
+                    IsOverride,
+                    Remarks,
+                    DecidedAt
+                FROM LoanApprovalDecisions
                     WHERE ApplicationId = @ApplicationId
                     ORDER BY ApprovalLevel ASC, DecidedAt ASC;";
 
@@ -41,6 +49,7 @@ namespace LendingSystem.Data
                                 ApprovedAmount = reader.IsDBNull(5)
                                     ? (decimal?)null
                                     : reader.GetDecimal(5),
+                                IsOverride = Convert.ToBoolean(reader["IsOverride"]),
                                 Remarks = reader.IsDBNull(6)
                                     ? null
                                     : reader.GetString(6),
@@ -66,6 +75,7 @@ namespace LendingSystem.Data
                         ApproverId,
                         Decision,
                         ApprovedAmount,
+                        IsOverride,
                         Remarks
                     )
                     OUTPUT INSERTED.ApprovalDecisionId
@@ -76,6 +86,7 @@ namespace LendingSystem.Data
                         @ApproverId,
                         @Decision,
                         @ApprovedAmount,
+                        @IsOverride,
                         @Remarks
                     );";
 
@@ -91,6 +102,8 @@ namespace LendingSystem.Data
                         decision.ApprovedAmount.HasValue
                             ? (object)decision.ApprovedAmount.Value
                             : DBNull.Value);
+                    command.Parameters.Add("@IsOverride", SqlDbType.Bit)
+    .   
 
                     command.Parameters.AddWithValue(
                         "@Remarks",

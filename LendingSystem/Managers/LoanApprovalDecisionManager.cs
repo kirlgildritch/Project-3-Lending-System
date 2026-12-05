@@ -65,11 +65,13 @@ namespace LendingSystem.Managers
                 throw new ArgumentException("Approved amount cannot be negative.");
             }
 
-            if (decision.Decision == "Approved" &&
-                !decision.ApprovedAmount.HasValue)
+            if ((decision.Decision == "Approved" ||
+                decision.Decision == "Conditional Approval") &&
+                (!decision.ApprovedAmount.HasValue ||
+                decision.ApprovedAmount.Value <= 0))
             {
                 throw new ArgumentException(
-                    "Approved amount is required for an approval decision.");
+                    "A valid approved amount greater than zero is required.");
             }
 
             if (decision.Remarks != null &&

@@ -58,7 +58,17 @@ namespace LendingSystem.Managers
             "This application already has an approval decision.");
     }
     User approver = _userManager.GetActiveApproverById(approverId);
+    if (string.IsNullOrWhiteSpace(remarks))
+    {
+        throw new ArgumentException(
+            "Remarks are required when recommending an application to the next approval level.");
+    }
 
+    if (remarks.Length > 1000)
+    {
+        throw new ArgumentException(
+            "Remarks cannot exceed 1000 characters.");
+    }
     if (approver.Role != "Loan Officer")
         throw new InvalidOperationException(
             "Only Loan Officers can recommend applications to the next level.");
@@ -108,6 +118,13 @@ public int ApproveApplication(
     User approver =
         _userManager.GetActiveApproverById(approverId);
 
+
+    if (approver.Role == "Admin" &&
+    string.IsNullOrWhiteSpace(remarks))
+{
+    throw new ArgumentException(
+        "Remarks are required when an Admin uses override authority.");
+}
     List<LoanApprovalDecision> decisions =
         _decisionManager.GetByApplicationId(applicationId);
 
@@ -156,6 +173,7 @@ public int ApproveApplication(
         ApproverId = approverId,
         Decision = "Approved",
         ApprovedAmount = approvedAmount,
+        IsOverride = approver.Role == "Admin",
         Remarks = remarks,
         DecidedAt = DateTime.Now
     };
@@ -211,7 +229,12 @@ public int ConditionallyApproveApplication(
     }
 
     User approver = _userManager.GetActiveApproverById(approverId);
-
+    if (approver.Role == "Admin" &&
+    string.IsNullOrWhiteSpace(remarks))
+    {
+        throw new ArgumentException(
+            "Remarks are required when an Admin uses override authority.");
+    }
     List<LoanApprovalDecision> decisions =
         _decisionManager.GetByApplicationId(applicationId);
 
@@ -253,6 +276,7 @@ public int ConditionallyApproveApplication(
         ApproverId = approverId,
         Decision = "Conditional Approval",
         ApprovedAmount = approvedAmount,
+        IsOverride = approver.Role == "Admin",
         Remarks = remarks,
         DecidedAt = DateTime.Now
     };
@@ -325,7 +349,12 @@ public int FinalizeConditionalApproval(
             "All approval conditions must be satisfied first.");
 
     User approver = _userManager.GetActiveApproverById(approverId);
-
+    if (approver.Role == "Admin" &&
+        string.IsNullOrWhiteSpace(remarks))
+    {
+        throw new ArgumentException(
+            "Remarks are required when an Admin uses override authority.");
+    }
     decimal approvedAmount = previousDecision.ApprovedAmount.Value;
 
     if (!_userManager.HasApprovalAuthority(approverId, approvedAmount))
@@ -339,6 +368,7 @@ public int FinalizeConditionalApproval(
         ApproverId = approverId,
         Decision = "Approved",
         ApprovedAmount = approvedAmount,
+        IsOverride = approver.Role == "Admin",
         Remarks = remarks,
         DecidedAt = DateTime.Now
     };
