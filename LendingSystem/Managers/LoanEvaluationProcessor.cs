@@ -81,20 +81,17 @@ namespace LendingSystem.Managers
                 EvaluatedBy = evaluatedBy
             };
 
-                            
-                evaluation.EvaluationId = _loanEvaluationManager.Add(evaluation);
 
-                bool statusUpdated = _loanApplicationManager.RecordEvaluation(
-                    applicationId,
-                    evaluatedBy);
+            evaluation.EvaluationId =
+                 _loanEvaluationManager.AddAndRecordEvaluation(evaluation);
 
-                if (!statusUpdated)
-                {
-                    throw new InvalidOperationException(
-                        "The application status could not be updated for evaluation.");
-                }
+                            if (evaluation.EvaluationId == 0)
+                            {
+                                throw new InvalidOperationException(
+                                    "The application cannot be evaluated because its current status is not eligible.");
+                            }
 
-                return evaluation;
+            return evaluation;
 
         }
     }

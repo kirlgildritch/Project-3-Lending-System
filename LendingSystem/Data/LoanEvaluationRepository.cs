@@ -105,6 +105,165 @@ namespace LendingSystem.Data
             }
         }
 
+        public int AddAndRecordEvaluation(LoanEvaluation evaluation)
+        {
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+
+                using (SqlTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {
+                        string statusQuery = @"
+                    SELECT ApplicationStatus
+                    FROM LoanApplications WITH (UPDLOCK, HOLDLOCK)
+                    WHERE ApplicationId = @ApplicationId";
+
+                        string previousStatus;
+
+                        using (SqlCommand command = new SqlCommand(
+                            statusQuery, connection, transaction))
+                        {
+                            command.Parameters.AddWithValue(
+                                "@ApplicationId", evaluation.ApplicationId);
+
+                            object result = command.ExecuteScalar();
+
+                            if (result == null || result == DBNull.Value)
+                            {
+                                transaction.Rollback();
+                                return 0;
+                            }
+
+                            previousStatus = Convert.ToString(result);
+                        }
+
+                        if (previousStatus != "Pending" &&
+                            previousStatus != "Under Review")
+                        {
+                            transaction.Rollback();
+                            return 0;
+                        }
+
+                        int evaluationId;
+
+                        string insertEvaluationQuery = @"
+                    INSERT INTO LoanEvaluations
+                    (
+                        ApplicationId,
+                        CreditScore,
+                        ExistingLoanCount,
+                        EvaluationResult,
+                        EvaluationRemarks,
+                        EvaluatedAt,
+                        EvaluatedBy
+                    )
+                    VALUES
+                    (
+                        @ApplicationId,
+                        @CreditScore,
+                        @ExistingLoanCount,
+                        @EvaluationResult,
+                        @EvaluationRemarks,
+                        @EvaluatedAt,
+                        @EvaluatedBy
+                    );
+
+                    SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+                        using (SqlCommand command = new SqlCommand(
+                            insertEvaluationQuery, connection, transaction))
+                        {
+                            AddParameters(command, evaluation);
+
+                            evaluationId = Convert.ToInt32(
+                                command.ExecuteScalar());
+                        }
+
+                        string updateApplicationQuery = @"
+                    UPDATE LoanApplications
+                    SET
+                        ApplicationStatus = 'Under Review',
+                        EvaluatedBy = @EvaluatedBy,
+                        EvaluatedAt = @EvaluatedAt
+                    WHERE ApplicationId = @ApplicationId";
+
+                        using (SqlCommand command = new SqlCommand(
+                            updateApplicationQuery, connection, transaction))
+                        {
+                            command.Parameters.AddWithValue(
+                                "@ApplicationId", evaluation.ApplicationId);
+
+                            command.Parameters.AddWithValue(
+                                "@EvaluatedBy",
+                                (object)evaluation.EvaluatedBy ?? DBNull.Value);
+
+                            command.Parameters.AddWithValue(
+                                "@EvaluatedAt", evaluation.EvaluatedAt);
+
+                            command.ExecuteNonQuery();
+                        }
+
+                        if (previousStatus == "Pending")
+                        {
+                            string historyQuery = @"
+                        INSERT INTO LoanApplicationHistory
+                        (
+                            ApplicationId,
+                            PreviousStatus,
+                            NewStatus,
+                            Remarks,
+                            ChangedAt,
+                            ChangedBy
+                        )
+                        VALUES
+                        (
+                            @ApplicationId,
+                            @PreviousStatus,
+                            'Under Review',
+                            @Remarks,
+                            @ChangedAt,
+                            @ChangedBy
+                        )";
+
+                            using (SqlCommand command = new SqlCommand(
+                                historyQuery, connection, transaction))
+                            {
+                                command.Parameters.AddWithValue(
+                                    "@ApplicationId", evaluation.ApplicationId);
+
+                                command.Parameters.AddWithValue(
+                                    "@PreviousStatus", previousStatus);
+
+                                command.Parameters.AddWithValue(
+                                    "@Remarks",
+                                    "Application evaluated.");
+
+                                command.Parameters.AddWithValue(
+                                    "@ChangedAt", evaluation.EvaluatedAt);
+
+                                command.Parameters.AddWithValue(
+                                    "@ChangedBy",
+                                    (object)evaluation.EvaluatedBy ?? DBNull.Value);
+
+                                command.ExecuteNonQuery();
+                            }
+                        }
+
+                        transaction.Commit();
+
+                        return evaluationId;
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
         public bool Update(LoanEvaluation evaluation)
         {
             using (SqlConnection connection = DatabaseConnection.GetConnection())

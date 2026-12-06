@@ -12,5 +12,6 @@ namespace LendingSystem.Interfaces
         int Add(LoanEvaluation evaluation);
 
         bool Update(LoanEvaluation evaluation);
+        int AddAndRecordEvaluation(LoanEvaluation evaluation);
     }
 }

@@ -17,19 +17,34 @@ namespace LendingSystem.Data
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    SELECT
-                        la.*,
-                        c.Fullname AS CustomerName,
-                        lp.ProductName AS LoanProductName,
-                        lpt.TermMonths
-                    FROM LoanApplications la
-                    INNER JOIN Customers c
-                        ON la.CustomerId = c.CustomerId
-                    INNER JOIN LoanProductTerms lpt
-                        ON la.LoanProductTermId = lpt.LoanProductTermId
-                    INNER JOIN LoanProducts lp
-                        ON lpt.LoanProductId = lp.LoanProductId
-                    ORDER BY la.ApplicationDate DESC";
+                    
+                            SELECT
+                                la.*,
+                                c.Fullname AS CustomerName,
+                                lp.ProductName AS LoanProductName,
+                                lpt.TermMonths,
+                                latestEvaluation.CreditScore AS LatestCreditScore,
+                                latestEvaluation.ExistingLoanCount AS LatestExistingLoanCount,
+                                latestEvaluation.EvaluationResult AS LatestEvaluationResult
+                            FROM LoanApplications la
+                            INNER JOIN Customers c
+                                ON la.CustomerId = c.CustomerId
+                            INNER JOIN LoanProductTerms lpt
+                                ON la.LoanProductTermId = lpt.LoanProductTermId
+                            INNER JOIN LoanProducts lp
+                                ON lpt.LoanProductId = lp.LoanProductId
+                            OUTER APPLY
+                            (
+                                SELECT TOP 1
+                                    le.CreditScore,
+                                    le.ExistingLoanCount,
+                                    le.EvaluationResult
+                                FROM LoanEvaluations le
+                                WHERE le.ApplicationId = la.ApplicationId
+                                ORDER BY le.EvaluatedAt DESC, le.EvaluationId DESC
+                            ) latestEvaluation
+                            ORDER BY la.ApplicationDate DESC
+                            ";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
@@ -55,19 +70,32 @@ namespace LendingSystem.Data
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    SELECT
-                        la.*,
-                        c.Fullname AS CustomerName,
-                        lp.ProductName AS LoanProductName,
-                        lpt.TermMonths
-                    FROM LoanApplications la
-                    INNER JOIN Customers c
-                        ON la.CustomerId = c.CustomerId
-                    INNER JOIN LoanProductTerms lpt
-                        ON la.LoanProductTermId = lpt.LoanProductTermId
-                    INNER JOIN LoanProducts lp
-                        ON lpt.LoanProductId = lp.LoanProductId
-                    WHERE la.ApplicationId = @ApplicationId";
+                        SELECT
+                            la.*,
+                            c.Fullname AS CustomerName,
+                            lp.ProductName AS LoanProductName,
+                            lpt.TermMonths,
+                            latestEvaluation.CreditScore AS LatestCreditScore,
+                            latestEvaluation.ExistingLoanCount AS LatestExistingLoanCount,
+                            latestEvaluation.EvaluationResult AS LatestEvaluationResult
+                        FROM LoanApplications la
+                        INNER JOIN Customers c
+                            ON la.CustomerId = c.CustomerId
+                        INNER JOIN LoanProductTerms lpt
+                            ON la.LoanProductTermId = lpt.LoanProductTermId
+                        INNER JOIN LoanProducts lp
+                            ON lpt.LoanProductId = lp.LoanProductId
+                        OUTER APPLY
+                        (
+                            SELECT TOP 1
+                                le.CreditScore,
+                                le.ExistingLoanCount,
+                                le.EvaluationResult
+                            FROM LoanEvaluations le
+                            WHERE le.ApplicationId = la.ApplicationId
+                            ORDER BY le.EvaluatedAt DESC, le.EvaluationId DESC
+                        ) latestEvaluation
+                        WHERE la.ApplicationId = @ApplicationId";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
@@ -218,7 +246,10 @@ namespace LendingSystem.Data
                         la.*,
                         c.Fullname AS CustomerName,
                         lp.ProductName AS LoanProductName,
-                        lpt.TermMonths
+                        lpt.TermMonths,
+                        latestEvaluation.CreditScore AS LatestCreditScore,
+                        latestEvaluation.ExistingLoanCount AS LatestExistingLoanCount,
+                        latestEvaluation.EvaluationResult AS LatestEvaluationResult
                     FROM LoanApplications la
                     INNER JOIN Customers c
                         ON la.CustomerId = c.CustomerId
@@ -226,6 +257,16 @@ namespace LendingSystem.Data
                         ON la.LoanProductTermId = lpt.LoanProductTermId
                     INNER JOIN LoanProducts lp
                         ON lpt.LoanProductId = lp.LoanProductId
+                    OUTER APPLY
+                    (
+                        SELECT TOP 1
+                            le.CreditScore,
+                            le.ExistingLoanCount,
+                            le.EvaluationResult
+                        FROM LoanEvaluations le
+                        WHERE le.ApplicationId = la.ApplicationId
+                        ORDER BY le.EvaluatedAt DESC, le.EvaluationId DESC
+                    ) latestEvaluation
                     WHERE la.CustomerId = @CustomerId
                     ORDER BY la.ApplicationDate DESC";
 
@@ -259,7 +300,10 @@ namespace LendingSystem.Data
                         la.*,
                         c.Fullname AS CustomerName,
                         lp.ProductName AS LoanProductName,
-                        lpt.TermMonths
+                        lpt.TermMonths,
+                        latestEvaluation.CreditScore AS LatestCreditScore,
+                        latestEvaluation.ExistingLoanCount AS LatestExistingLoanCount,
+                        latestEvaluation.EvaluationResult AS LatestEvaluationResult
                     FROM LoanApplications la
                     INNER JOIN Customers c
                         ON la.CustomerId = c.CustomerId
@@ -267,6 +311,16 @@ namespace LendingSystem.Data
                         ON la.LoanProductTermId = lpt.LoanProductTermId
                     INNER JOIN LoanProducts lp
                         ON lpt.LoanProductId = lp.LoanProductId
+                    OUTER APPLY
+                    (
+                        SELECT TOP 1
+                            le.CreditScore,
+                            le.ExistingLoanCount,
+                            le.EvaluationResult
+                        FROM LoanEvaluations le
+                        WHERE le.ApplicationId = la.ApplicationId
+                        ORDER BY le.EvaluatedAt DESC, le.EvaluationId DESC
+                    ) latestEvaluation
                     WHERE la.ApplicationStatus = @ApplicationStatus
                     ORDER BY la.ApplicationDate DESC";
 
@@ -288,90 +342,9 @@ namespace LendingSystem.Data
 
             return applications;
         }
-       
-public bool RecordEvaluation(int applicationId, int? evaluatedBy)
-{
-    using (SqlConnection connection = DatabaseConnection.GetConnection())
-    {
-        connection.Open();
+    
 
-        using (SqlTransaction transaction = connection.BeginTransaction())
-        {
-            try
-            {
-                string query = @"
-                    DECLARE @PreviousStatus NVARCHAR(30);
 
-                    SELECT @PreviousStatus = ApplicationStatus
-                    FROM LoanApplications WITH (UPDLOCK, HOLDLOCK)
-                    WHERE ApplicationId = @ApplicationId;
-
-                    IF @PreviousStatus IS NULL
-                       OR @PreviousStatus NOT IN ('Pending', 'Under Review')
-                    BEGIN
-                        SELECT 0;
-                    END
-                    ELSE
-                    BEGIN
-                        UPDATE LoanApplications
-                        SET
-                            EvaluatedBy = @EvaluatedBy,
-                            EvaluatedAt = SYSDATETIME(),
-                            ApplicationStatus = 'Under Review'
-                        WHERE ApplicationId = @ApplicationId;
-
-                        IF @PreviousStatus = 'Pending'
-                        BEGIN
-                            INSERT INTO LoanApplicationHistory
-                            (
-                                ApplicationId,
-                                PreviousStatus,
-                                NewStatus,
-                                Remarks,
-                                ChangedAt,
-                                ChangedBy
-                            )
-                            VALUES
-                            (
-                                @ApplicationId,
-                                @PreviousStatus,
-                                'Under Review',
-                                'Application submitted for evaluation.',
-                                SYSDATETIME(),
-                                @EvaluatedBy
-                            );
-                        END
-
-                        SELECT 1;
-                    END";
-
-                using (SqlCommand command = new SqlCommand(query, connection, transaction))
-                {
-                    command.Parameters.Add("@ApplicationId", SqlDbType.Int).Value =
-                        applicationId;
-
-                    command.Parameters.Add("@EvaluatedBy", SqlDbType.Int).Value =
-                        evaluatedBy.HasValue
-                            ? (object)evaluatedBy.Value
-                            : DBNull.Value;
-
-                    int result = Convert.ToInt32(command.ExecuteScalar());
-
-                    transaction.Commit();
-
-                    return result == 1;
-                }
-            }
-            catch
-            {
-                transaction.Rollback();
-                throw;
-            }
-        }
-    }
-}
-
-}
 
         private void AddApplicationParameters(SqlCommand command, LoanApplication application)
         {
@@ -469,6 +442,18 @@ public bool RecordEvaluation(int applicationId, int? evaluatedBy)
                     ? (DateTime?)null
                     : Convert.ToDateTime(reader["EvaluatedAt"]),
 
+                CreditScore = reader["LatestCreditScore"] == DBNull.Value
+                ? (int?)null
+                : Convert.ToInt32(reader["LatestCreditScore"]),
+
+                            ExistingLoanCount = reader["LatestExistingLoanCount"] == DBNull.Value
+                ? (int?)null
+                : Convert.ToInt32(reader["LatestExistingLoanCount"]),
+
+                            EvaluationResult = reader["LatestEvaluationResult"] == DBNull.Value
+                ? null
+                : Convert.ToString(reader["LatestEvaluationResult"]),
+
                 ApprovedAmount = reader["ApprovedAmount"] == DBNull.Value
                     ? (decimal?)null
                     : Convert.ToDecimal(reader["ApprovedAmount"]),
@@ -491,177 +476,7 @@ public bool RecordEvaluation(int applicationId, int? evaluatedBy)
             };
         }
 
-        public bool Approve(
-    int applicationId,
-    decimal approvedAmount,
-    int approvedBy,
-    string approvalRemarks)
-{
-    using (SqlConnection connection = DatabaseConnection.GetConnection())
-    {
-        connection.Open();
-
-        using (SqlTransaction transaction = connection.BeginTransaction())
-        {
-            try
-            {
-                string query = @"
-                    DECLARE @PreviousStatus NVARCHAR(30);
-
-                    SELECT @PreviousStatus = ApplicationStatus
-                    FROM LoanApplications WITH (UPDLOCK, HOLDLOCK)
-                    WHERE ApplicationId = @ApplicationId;
-
-                    IF @PreviousStatus IS NULL
-                       OR @PreviousStatus <> 'Under Review'
-                    BEGIN
-                        SELECT 0;
-                    END
-                    ELSE
-                    BEGIN
-                        UPDATE LoanApplications
-                        SET
-                            ApplicationStatus = 'Approved',
-                            ApprovedAmount = @ApprovedAmount,
-                            ApprovedAt = SYSDATETIME(),
-                            ApprovedBy = @ApprovedBy,
-                            ApprovalRemarks = @ApprovalRemarks
-                        WHERE ApplicationId = @ApplicationId;
-
-                        INSERT INTO LoanApplicationHistory
-                        (
-                            ApplicationId,
-                            PreviousStatus,
-                            NewStatus,
-                            Remarks,
-                            ChangedAt,
-                            ChangedBy
-                        )
-                        VALUES
-                        (
-                            @ApplicationId,
-                            @PreviousStatus,
-                            'Approved',
-                            LEFT(@ApprovalRemarks, 255),
-                            SYSDATETIME(),
-                            @ApprovedBy
-                        );
-
-                        SELECT 1;
-                    END";
-
-                using (SqlCommand command = new SqlCommand(query, connection, transaction))
-                {
-                    command.Parameters.Add("@ApplicationId", SqlDbType.Int).Value = applicationId;
-
-                    SqlParameter amountParameter =
-                        command.Parameters.Add("@ApprovedAmount", SqlDbType.Decimal);
-                    amountParameter.Precision = 18;
-                    amountParameter.Scale = 2;
-                    amountParameter.Value = approvedAmount;
-
-                    command.Parameters.Add("@ApprovedBy", SqlDbType.Int).Value = approvedBy;
-
-                    command.Parameters.Add("@ApprovalRemarks", SqlDbType.NVarChar, 500).Value =
-                        string.IsNullOrWhiteSpace(approvalRemarks)
-                            ? (object)DBNull.Value
-                            : approvalRemarks;
-
-                    int result = Convert.ToInt32(command.ExecuteScalar());
-
-                    transaction.Commit();
-
-                    return result == 1;
-                }
-            }
-            catch
-            {
-                transaction.Rollback();
-                throw;
-            }
-        }
-    }
-}
-
-public bool Reject(
-    int applicationId,
-    int rejectedBy,
-    string rejectionReason)
-{
-    using (SqlConnection connection = DatabaseConnection.GetConnection())
-    {
-        connection.Open();
-
-        using (SqlTransaction transaction = connection.BeginTransaction())
-        {
-            try
-            {
-                string query = @"
-                    DECLARE @PreviousStatus NVARCHAR(30);
-
-                    SELECT @PreviousStatus = ApplicationStatus
-                    FROM LoanApplications WITH (UPDLOCK, HOLDLOCK)
-                    WHERE ApplicationId = @ApplicationId;
-
-                    IF @PreviousStatus IS NULL
-                       OR @PreviousStatus <> 'Under Review'
-                    BEGIN
-                        SELECT 0;
-                    END
-                    ELSE
-                    BEGIN
-                        UPDATE LoanApplications
-                        SET
-                            ApplicationStatus = 'Rejected',
-                            RejectedAt = SYSDATETIME(),
-                            RejectedBy = @RejectedBy,
-                            ApprovalRemarks = @RejectionReason
-                        WHERE ApplicationId = @ApplicationId;
-
-                        INSERT INTO LoanApplicationHistory
-                        (
-                            ApplicationId,
-                            PreviousStatus,
-                            NewStatus,
-                            Remarks,
-                            ChangedAt,
-                            ChangedBy
-                        )
-                        VALUES
-                        (
-                            @ApplicationId,
-                            @PreviousStatus,
-                            'Rejected',
-                            LEFT(@RejectionReason, 255),
-                            SYSDATETIME(),
-                            @RejectedBy
-                        );
-
-                        SELECT 1;
-                    END";
-
-                using (SqlCommand command = new SqlCommand(query, connection, transaction))
-                {
-                    command.Parameters.Add("@ApplicationId", SqlDbType.Int).Value = applicationId;
-                    command.Parameters.Add("@RejectedBy", SqlDbType.Int).Value = rejectedBy;
-                    command.Parameters.Add("@RejectionReason", SqlDbType.NVarChar, 500).Value =
-                        rejectionReason;
-
-                    int result = Convert.ToInt32(command.ExecuteScalar());
-
-                    transaction.Commit();
-
-                    return result == 1;
-                }
-            }
-            catch
-            {
-                transaction.Rollback();
-                throw;
-            }
-        }
-    }
-}
+       
 public int ApproveWithDecision(
     LoanApprovalDecision decision,
     string approvalRemarks)

@@ -79,5 +79,13 @@ namespace LendingSystem.Managers
                 throw new ArgumentException("Invalid evaluator ID.");
             }
         }
+
+        public int AddAndRecordEvaluation(LoanEvaluation evaluation)
+        {
+            ValidateEvaluation(evaluation);
+
+            return _loanEvaluationRepository.AddAndRecordEvaluation(evaluation);
+        }
+
     }
 }

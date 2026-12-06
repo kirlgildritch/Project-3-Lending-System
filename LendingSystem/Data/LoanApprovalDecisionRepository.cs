@@ -1,9 +1,9 @@
-using System;
+using System.Data;
 using System.Collections.Generic;
 using Microsoft.Data.SqlClient;
 using LendingSystem.Interfaces;
 using LendingSystem.Models;
-
+using System;
 namespace LendingSystem.Data
 {
     public class LoanApprovalDecisionRepository : ILoanApprovalDecisionRepository
@@ -27,7 +27,10 @@ namespace LendingSystem.Data
                     DecidedAt
                 FROM LoanApprovalDecisions
                     WHERE ApplicationId = @ApplicationId
-                    ORDER BY ApprovalLevel ASC, DecidedAt ASC;";
+                    ORDER BY
+                    ApprovalLevel ASC,
+                    DecidedAt ASC,
+                    ApprovalDecisionId ASC;";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
@@ -102,8 +105,9 @@ namespace LendingSystem.Data
                         decision.ApprovedAmount.HasValue
                             ? (object)decision.ApprovedAmount.Value
                             : DBNull.Value);
-                    command.Parameters.Add("@IsOverride", SqlDbType.Bit)
-    .   
+
+                    command.Parameters.Add("@IsOverride", SqlDbType.Bit).Value = decision.IsOverride;
+      
 
                     command.Parameters.AddWithValue(
                         "@Remarks",

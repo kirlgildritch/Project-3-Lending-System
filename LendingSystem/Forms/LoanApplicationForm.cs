@@ -11,7 +11,7 @@ using LendingSystem.Data;
 using LendingSystem.Managers;
 using LendingSystem.Models;
 using System.Globalization;
-
+using LendingSystem.Calculators;
 namespace LendingSystem.Forms
 {
     public partial class LoanApplicationForm : Form
@@ -19,6 +19,7 @@ namespace LendingSystem.Forms
         private readonly LoanProductManager _loanProductManager;
         private readonly LoanApplicationManager _loanApplicationManager;
         private readonly CustomerManager _customerManager;
+        private readonly LoanEvaluationProcessor _loanEvaluationProcessor;
         private int _selectedApplicationId = 0;
 
         public LoanApplicationForm()
@@ -27,11 +28,33 @@ namespace LendingSystem.Forms
 
 
             _loanApplicationManager = new LoanApplicationManager(
-                new LoanApplicationRepository());
+      new LoanApplicationRepository());
 
             _loanProductManager = new LoanProductManager(
-        new LoanProductRepository());
+                new LoanProductRepository());
+
             _customerManager = new CustomerManager();
+
+            CreditScoreManager creditScoreManager =
+                new CreditScoreManager(
+                    new CreditScoreRepository(),
+                    new CreditScoreCalculator());
+
+            LoanManager loanManager =
+                new LoanManager(
+                    new LoanRepository(),
+                    _customerManager);
+
+            LoanEvaluationManager evaluationManager =
+                new LoanEvaluationManager(
+                    new LoanEvaluationRepository());
+
+            _loanEvaluationProcessor = new LoanEvaluationProcessor(
+                _loanApplicationManager,
+                creditScoreManager,
+                loanManager,
+                new LoanEvaluator(),
+                evaluationManager);
 
         }
 
@@ -118,16 +141,22 @@ namespace LendingSystem.Forms
         private void LoadApplications()
         {
             List<LoanApplication> applications =
-        _loanApplicationManager.GetAll();
+         _loanApplicationManager.GetAll();
 
             dgvLoanApplications.DataSource = null;
             dgvLoanApplications.DataSource = applications;
 
-            // Hide ID columns that have readable alternatives.
+            FormatApplicationGrid();
+        }
+        private void FormatApplicationGrid()
+        {
             dgvLoanApplications.Columns["CustomerId"].Visible = false;
             dgvLoanApplications.Columns["LoanProductTermId"].Visible = false;
-        }
 
+            dgvLoanApplications.Columns["CreditScore"].HeaderText = "Credit Score";
+            dgvLoanApplications.Columns["ExistingLoanCount"].HeaderText = "Existing Loans";
+            dgvLoanApplications.Columns["EvaluationResult"].HeaderText = "Evaluation Result";
+        }
         private void btnSave_Click(object sender, EventArgs e)
         {
             try
@@ -310,6 +339,8 @@ namespace LendingSystem.Forms
             txtCollateralOwner.Clear();
 
             dgvLoanApplications.ClearSelection();
+
+            btnEvaluateApplication.Enabled = false;
         }
 
         private void dgvLoanApplications_CellClick(object sender, DataGridViewCellEventArgs e)
@@ -324,6 +355,10 @@ namespace LendingSystem.Forms
                 return;
 
             _selectedApplicationId = application.ApplicationId;
+
+            btnEvaluateApplication.Enabled =
+            application.ApplicationStatus == "Pending" ||
+            application.ApplicationStatus == "Under Review";
 
             cmbCustomer.SelectedValue = application.CustomerId;
 
@@ -397,8 +432,7 @@ namespace LendingSystem.Forms
                 dgvLoanApplications.DataSource = null;
                 dgvLoanApplications.DataSource = applications;
 
-                dgvLoanApplications.Columns["CustomerId"].Visible = false;
-                dgvLoanApplications.Columns["LoanProductTermId"].Visible = false;
+                FormatApplicationGrid();
             }
 
             _selectedApplicationId = 0;
@@ -429,8 +463,7 @@ namespace LendingSystem.Forms
                 dgvLoanApplications.DataSource = null;
                 dgvLoanApplications.DataSource = filteredApplications;
 
-                dgvLoanApplications.Columns["CustomerId"].Visible = false;
-                dgvLoanApplications.Columns["LoanProductTermId"].Visible = false;
+                FormatApplicationGrid();
 
                 _selectedApplicationId = 0;
 
@@ -444,6 +477,48 @@ namespace LendingSystem.Forms
                 MessageBox.Show(
                     "Error searching loan applications: " + ex.Message,
                     "Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+        }
+
+        private void btnEvaluateApplication_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (_selectedApplicationId <= 0)
+                {
+                    MessageBox.Show("Please select a loan application to evaluate.");
+                    return;
+                }
+
+                LoanEvaluation evaluation =
+                    _loanEvaluationProcessor.EvaluateApplication(
+                        _selectedApplicationId,
+                        null);
+
+                MessageBox.Show(
+                    "Loan Evaluation Completed!\n\n" +
+                    "Application ID: " + evaluation.ApplicationId + "\n" +
+                    "Evaluation ID: " + evaluation.EvaluationId + "\n" +
+                    "Credit Score: " +
+                    (evaluation.CreditScore.HasValue
+                        ? evaluation.CreditScore.Value.ToString()
+                        : "Not Assessed") + "\n" +
+                    "Existing Loan Count: " + evaluation.ExistingLoanCount + "\n" +
+                    "Evaluation Result: " + evaluation.EvaluationResult,
+                    "Evaluation Result",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
+                LoadApplications();
+                btnClear_Click(sender, e);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Error evaluating loan application: " + ex.Message,
+                    "Evaluation Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }

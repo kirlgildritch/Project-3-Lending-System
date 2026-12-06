@@ -36,6 +36,12 @@ namespace LendingSystem.Models
 
         public int? EvaluatedBy { get; set; }
 
+        public int? CreditScore { get; set; }
+
+        public int? ExistingLoanCount { get; set; }
+
+        public string EvaluationResult { get; set; }
+
         public DateTime? EvaluatedAt { get; set; }
 
         public decimal? ApprovedAmount { get; set; }

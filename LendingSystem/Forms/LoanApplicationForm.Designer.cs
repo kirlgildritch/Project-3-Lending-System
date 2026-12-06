@@ -60,6 +60,7 @@
             this.txtSearch = new System.Windows.Forms.TextBox();
             this.btnSearch = new System.Windows.Forms.Button();
             this.lblSearch = new System.Windows.Forms.Label();
+            this.btnEvaluateApplication = new System.Windows.Forms.Button();
             this.grpApplicationDetails.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvLoanApplications)).BeginInit();
             this.SuspendLayout();
@@ -377,12 +378,24 @@
             this.lblSearch.TabIndex = 22;
             this.lblSearch.Text = "Search:";
             // 
+            // btnEvaluateApplication
+            // 
+            this.btnEvaluateApplication.Enabled = false;
+            this.btnEvaluateApplication.Location = new System.Drawing.Point(645, 614);
+            this.btnEvaluateApplication.Name = "btnEvaluateApplication";
+            this.btnEvaluateApplication.Size = new System.Drawing.Size(150, 35);
+            this.btnEvaluateApplication.TabIndex = 23;
+            this.btnEvaluateApplication.Text = "Evaluate Application";
+            this.btnEvaluateApplication.UseVisualStyleBackColor = true;
+            this.btnEvaluateApplication.Click += new System.EventHandler(this.btnEvaluateApplication_Click);
+            // 
             // LoanApplicationForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.SystemColors.GradientInactiveCaption;
             this.ClientSize = new System.Drawing.Size(1184, 671);
+            this.Controls.Add(this.btnEvaluateApplication);
             this.Controls.Add(this.lblSearch);
             this.Controls.Add(this.btnSearch);
             this.Controls.Add(this.txtSearch);
@@ -442,5 +455,6 @@
         private System.Windows.Forms.TextBox txtSearch;
         private System.Windows.Forms.Button btnSearch;
         private System.Windows.Forms.Label lblSearch;
+        private System.Windows.Forms.Button btnEvaluateApplication;
     }
 }

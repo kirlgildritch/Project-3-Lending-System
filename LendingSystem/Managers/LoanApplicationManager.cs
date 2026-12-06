@@ -162,82 +162,9 @@ namespace LendingSystem.Managers
             }
         }
 
-public bool RecordEvaluation(int applicationId, int? evaluatedBy)
-{
-    if (applicationId <= 0)
-        throw new ArgumentException("Invalid application ID.");
 
-    if (evaluatedBy.HasValue && evaluatedBy.Value <= 0)
-        throw new ArgumentException("Invalid evaluator ID.");
 
-    return _loanApplicationRepository.RecordEvaluation(
-        applicationId,
-        evaluatedBy);
-}
-
-    public bool Approve(
-    int applicationId,
-    decimal approvedAmount,
-    int approvedBy,
-    string approvalRemarks)
-{
-    if (applicationId <= 0)
-        throw new ArgumentException("Invalid application ID.");
-
-    if (approvedBy <= 0)
-        throw new ArgumentException("Invalid approver ID.");
-
-    if (approvedAmount <= 0)
-        throw new ArgumentException("Approved amount must be greater than zero.");
-
-    LoanApplication application = GetById(applicationId);
-
-    if (application == null)
-        throw new ArgumentException("Loan application not found.");
-
-    if (approvedAmount > application.RequestedAmount)
-        throw new ArgumentException(
-            "Approved amount cannot exceed the requested amount.");
-
-    if (approvalRemarks != null && approvalRemarks.Length > 500)
-        throw new ArgumentException("Approval remarks cannot exceed 500 characters.");
-
-    return _loanApplicationRepository.Approve(
-        applicationId,
-        approvedAmount,
-        approvedBy,
-        approvalRemarks);
-}
-
-public bool Reject(
-    int applicationId,
-    int rejectedBy,
-    string rejectionReason)
-{
-    if (applicationId <= 0)
-        throw new ArgumentException("Invalid application ID.");
-
-    if (rejectedBy <= 0)
-        throw new ArgumentException("Invalid rejector ID.");
-
-    if (string.IsNullOrWhiteSpace(rejectionReason))
-        throw new ArgumentException("Rejection reason is required.");
-
-    if (rejectionReason.Length > 500)
-        throw new ArgumentException("Rejection reason cannot exceed 500 characters.");
-
-    LoanApplication application = GetById(applicationId);
-
-    if (application == null)
-        throw new ArgumentException("Loan application not found.");
-
-    return _loanApplicationRepository.Reject(
-        applicationId,
-        rejectedBy,
-        rejectionReason);
-}
-
-public bool ApproveWithDecision(
+public int ApproveWithDecision(
     LoanApprovalDecision decision,
     string approvalRemarks)
 {
