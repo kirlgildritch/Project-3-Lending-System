@@ -1,9 +1,9 @@
-using System;
-using System.Collections.Generic;
-using Microsoft.Data.SqlClient;
 using LendingSystem.Interfaces;
 using LendingSystem.Models;
-
+using Microsoft.Data.SqlClient;
+using System;
+using System.Collections.Generic;
+using System.Data;
 namespace LendingSystem.Data
 {
     public class UserRepository : IUserRepository
@@ -13,13 +13,23 @@ namespace LendingSystem.Data
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    SELECT *
+                    SELECT
+                        UserId,
+                        FullName,
+                        Username,
+                        PasswordHash,
+                        Role,
+                        IsActive,
+                        CreatedAt,
+                        LastLoginAt,
+                        MaxApprovalAmount
                     FROM Users
                     WHERE UserId = @UserId;";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
-                    command.Parameters.AddWithValue("@UserId", userId);
+                    command.Parameters.Add("@UserId", System.Data.SqlDbType.Int)
+    .Value = userId;
 
                     connection.Open();
 
@@ -39,13 +49,23 @@ namespace LendingSystem.Data
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    SELECT *
+                    SELECT
+                        UserId,
+                        FullName,
+                        Username,
+                        PasswordHash,
+                        Role,
+                        IsActive,
+                        CreatedAt,
+                        LastLoginAt,
+                        MaxApprovalAmount
                     FROM Users
                     WHERE Username = @Username;";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
-                    command.Parameters.AddWithValue("@Username", username);
+                    command.Parameters.Add("@Username", System.Data.SqlDbType.NVarChar, 50)
+     .Value = username;
 
                     connection.Open();
 
@@ -67,7 +87,16 @@ namespace LendingSystem.Data
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    SELECT *
+                    SELECT
+                        UserId,
+                        FullName,
+                        Username,
+                        PasswordHash,
+                        Role,
+                        IsActive,
+                        CreatedAt,
+                        LastLoginAt,
+                        MaxApprovalAmount
                     FROM Users
                     ORDER BY FullName ASC;";
 
@@ -121,6 +150,75 @@ namespace LendingSystem.Data
                 }
             }
         }
+        public int CreateInitialAdmin(User user)
+        {
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+
+                using (SqlTransaction transaction =
+                    connection.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    try
+                    {
+                        string checkQuery = @"
+                    SELECT COUNT(*)
+                    FROM Users WITH (TABLOCKX, HOLDLOCK);";
+
+                        using (SqlCommand checkCommand =
+                            new SqlCommand(checkQuery, connection, transaction))
+                        {
+                            int userCount = (int)checkCommand.ExecuteScalar();
+
+                            if (userCount > 0)
+                            {
+                                throw new InvalidOperationException(
+                                    "Initial administrator has already been created.");
+                            }
+                        }
+
+                        string insertQuery = @"
+                    INSERT INTO Users
+                    (
+                        FullName,
+                        Username,
+                        PasswordHash,
+                        Role,
+                        IsActive,
+                        MaxApprovalAmount
+                    )
+                    OUTPUT INSERTED.UserId
+                    VALUES
+                    (
+                        @FullName,
+                        @Username,
+                        @PasswordHash,
+                        @Role,
+                        @IsActive,
+                        @MaxApprovalAmount
+                    );";
+
+                        using (SqlCommand command =
+                            new SqlCommand(insertQuery, connection, transaction))
+                        {
+                            AddParameters(command, user);
+
+                            int userId = (int)command.ExecuteScalar();
+
+                            transaction.Commit();
+
+                            return userId;
+                        }
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
 
         public bool Update(User user)
         {
@@ -140,7 +238,8 @@ namespace LendingSystem.Data
                 {
                     AddParameters(command, user);
 
-                    command.Parameters.AddWithValue("@UserId", user.UserId);
+                    command.Parameters.Add("@UserId", System.Data.SqlDbType.Int)
+     .Value = user.UserId;
 
                     connection.Open();
 
@@ -160,7 +259,8 @@ namespace LendingSystem.Data
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
-                    command.Parameters.AddWithValue("@UserId", userId);
+                    command.Parameters.Add("@UserId", System.Data.SqlDbType.Int)
+    .Value = userId;
 
                     connection.Open();
 
@@ -169,15 +269,31 @@ namespace LendingSystem.Data
             }
         }
 
+
         private void AddParameters(SqlCommand command, User user)
         {
-            command.Parameters.AddWithValue("@FullName", user.FullName);
-            command.Parameters.AddWithValue("@Username", user.Username);
-            command.Parameters.AddWithValue("@PasswordHash", user.PasswordHash);
-            command.Parameters.AddWithValue("@Role", user.Role);
-            command.Parameters.AddWithValue("@IsActive", user.IsActive);
-            command.Parameters.AddWithValue("@MaxApprovalAmount", user.MaxApprovalAmount);
+            command.Parameters.Add("@FullName", System.Data.SqlDbType.NVarChar, 150)
+                .Value = user.FullName;
+
+            command.Parameters.Add("@Username", System.Data.SqlDbType.NVarChar, 50)
+                .Value = user.Username;
+
+            command.Parameters.Add("@PasswordHash", System.Data.SqlDbType.NVarChar, 255)
+                .Value = user.PasswordHash;
+
+            command.Parameters.Add("@Role", System.Data.SqlDbType.NVarChar, 30)
+                .Value = user.Role;
+
+            command.Parameters.Add("@IsActive", System.Data.SqlDbType.Bit)
+                .Value = user.IsActive;
+
+            command.Parameters.Add("@MaxApprovalAmount", System.Data.SqlDbType.Decimal)
+                .Value = user.MaxApprovalAmount;
+
+            command.Parameters["@MaxApprovalAmount"].Precision = 18;
+            command.Parameters["@MaxApprovalAmount"].Scale = 2;
         }
+
 
         private User MapUser(SqlDataReader reader)
         {
@@ -198,34 +314,43 @@ namespace LendingSystem.Data
             };
         }
         public List<User> GetActiveApprovers()
-{
-    List<User> approvers = new List<User>();
+        {
+            List<User> approvers = new List<User>();
 
-    using (SqlConnection connection = DatabaseConnection.GetConnection())
-    {
-        string query = @"
-            SELECT *
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            SELECT
+                UserId,
+                FullName,
+                Username,
+                PasswordHash,
+                Role,
+                IsActive,
+                CreatedAt,
+                LastLoginAt,
+                MaxApprovalAmount
             FROM Users
             WHERE IsActive = 1
               AND Role IN ('Loan Officer', 'Admin')
-            ORDER BY MaxApprovalAmount ASC;";
+            ORDER BY MaxApprovalAmount ASC";
 
-        using (SqlCommand command = new SqlCommand(query, connection))
-        {
-            connection.Open();
-
-            using (SqlDataReader reader = command.ExecuteReader())
-            {
-                while (reader.Read())
+                using (SqlCommand command = new SqlCommand(query, connection))
                 {
-                    approvers.Add(MapUser(reader));
+                    connection.Open();
+
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            approvers.Add(MapUser(reader));
+                        }
+                    }
                 }
             }
-        }
-    }
 
-    return approvers;
-}
+            return approvers;
+        }
 
     }
 }

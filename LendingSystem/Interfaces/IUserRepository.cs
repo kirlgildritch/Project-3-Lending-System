@@ -1,5 +1,5 @@
-using System.Collections.Generic;
 using LendingSystem.Models;
+using System.Collections.Generic;
 
 namespace LendingSystem.Interfaces
 {
@@ -18,5 +18,10 @@ namespace LendingSystem.Interfaces
         bool UpdateLastLogin(int userId);
 
         List<User> GetActiveApprovers();
+
+
+        int CreateInitialAdmin(User user);
+
+
     }
 }

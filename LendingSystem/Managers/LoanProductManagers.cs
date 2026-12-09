@@ -256,6 +256,16 @@ namespace LendingSystem.Managers
             return _loanProductRepository.GetTermsByProductId(loanProductId);
         }
 
+        public LoanProductTerm GetTermById(int loanProductTermId)
+        {
+            if (loanProductTermId <= 0)
+            {
+                throw new ArgumentException("Invalid loan product term ID.");
+            }
+
+            return _loanProductRepository.GetTermById(loanProductTermId);
+        }
+
         public void AddTerm(LoanProductTerm term)
         {
             if (term == null)

@@ -525,6 +525,42 @@ namespace LendingSystem.Data
             return terms;
         }
 
+        public LoanProductTerm GetTermById(int loanProductTermId)
+        {
+            LoanProductTerm term = null;
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = @"
+                    SELECT LoanProductTermId, LoanProductId, TermMonths
+                    FROM LoanProductTerms
+                    WHERE LoanProductTermId = @LoanProductTermId";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.Add("@LoanProductTermId", SqlDbType.Int)
+                        .Value = loanProductTermId;
+
+                    connection.Open();
+
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            term = new LoanProductTerm
+                            {
+                                LoanProductTermId = Convert.ToInt32(reader["LoanProductTermId"]),
+                                LoanProductId = Convert.ToInt32(reader["LoanProductId"]),
+                                TermMonths = Convert.ToInt32(reader["TermMonths"])
+                            };
+                        }
+                    }
+                }
+            }
+
+            return term;
+        }
+
         public void AddTerm(LoanProductTerm term)
         {
             using (SqlConnection connection = DatabaseConnection.GetConnection())

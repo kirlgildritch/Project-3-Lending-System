@@ -1,5 +1,5 @@
-using System.Collections.Generic;
 using LendingSystem.Models;
+using System.Collections.Generic;
 
 namespace LendingSystem.Interfaces
 {
@@ -17,19 +17,23 @@ namespace LendingSystem.Interfaces
 
         List<LoanApplication> GetByStatus(string status);
 
-      
+
 
 
         int ApproveWithDecision(
             LoanApprovalDecision decision,
             string approvalRemarks);
-            
+
         int RejectWithDecision(
             LoanApprovalDecision decision,
             string rejectionReason);
 
-            int ConditionallyApproveWithConditions(
-                LoanApprovalDecision decision,
-                List<LoanApprovalCondition> conditions);
+        int ConditionallyApproveWithConditions(
+            LoanApprovalDecision decision,
+            List<LoanApprovalCondition> conditions);
+
+        int RecommendForNextLevel(
+            LoanApprovalDecision decision);
+
     }
 }

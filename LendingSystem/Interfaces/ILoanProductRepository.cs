@@ -25,6 +25,7 @@ namespace LendingSystem.Interfaces
 
         List<LoanProduct> GetByStatus(bool isActive);
         List<LoanProductTerm> GetTermsByProductId(int loanProductId);
+        LoanProductTerm GetTermById(int loanProductTermId);
 
         void AddTerm(LoanProductTerm term);
 

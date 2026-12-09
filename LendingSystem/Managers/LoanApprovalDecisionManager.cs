@@ -1,7 +1,7 @@
-using System;
-using System.Collections.Generic;
 using LendingSystem.Interfaces;
 using LendingSystem.Models;
+using System;
+using System.Collections.Generic;
 
 namespace LendingSystem.Managers
 {
@@ -63,6 +63,13 @@ namespace LendingSystem.Managers
                 decision.ApprovedAmount.Value < 0)
             {
                 throw new ArgumentException("Approved amount cannot be negative.");
+            }
+
+            if (decision.Decision == "Recommended for Next Level" &&
+    decision.ApprovedAmount.HasValue)
+            {
+                throw new ArgumentException(
+                    "A recommendation cannot have an approved amount.");
             }
 
             if ((decision.Decision == "Approved" ||

@@ -1,9 +1,9 @@
-using System.Data;
-using System.Collections.Generic;
-using Microsoft.Data.SqlClient;
 using LendingSystem.Interfaces;
 using LendingSystem.Models;
+using Microsoft.Data.SqlClient;
 using System;
+using System.Collections.Generic;
+using System.Data;
 namespace LendingSystem.Data
 {
     public class LoanApprovalDecisionRepository : ILoanApprovalDecisionRepository
@@ -34,7 +34,8 @@ namespace LendingSystem.Data
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
-                    command.Parameters.AddWithValue("@ApplicationId", applicationId);
+                    command.Parameters.Add("@ApplicationId", SqlDbType.Int).Value =
+    applicationId;
 
                     connection.Open();
 
@@ -52,11 +53,11 @@ namespace LendingSystem.Data
                                 ApprovedAmount = reader.IsDBNull(5)
                                     ? (decimal?)null
                                     : reader.GetDecimal(5),
-                                IsOverride = Convert.ToBoolean(reader["IsOverride"]),
-                                Remarks = reader.IsDBNull(6)
+                                IsOverride = reader.GetBoolean(6),
+                                Remarks = reader.IsDBNull(7)
                                     ? null
-                                    : reader.GetString(6),
-                                DecidedAt = reader.GetDateTime(7)
+                                    : reader.GetString(7),
+                                DecidedAt = reader.GetDateTime(8)
                             });
                         }
                     }
@@ -95,25 +96,34 @@ namespace LendingSystem.Data
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
-                    command.Parameters.AddWithValue("@ApplicationId", decision.ApplicationId);
-                    command.Parameters.AddWithValue("@ApprovalLevel", decision.ApprovalLevel);
-                    command.Parameters.AddWithValue("@ApproverId", decision.ApproverId);
-                    command.Parameters.AddWithValue("@Decision", decision.Decision);
+                    command.Parameters.Add("@ApplicationId", SqlDbType.Int).Value =
+    decision.ApplicationId;
 
-                    command.Parameters.AddWithValue(
-                        "@ApprovedAmount",
-                        decision.ApprovedAmount.HasValue
-                            ? (object)decision.ApprovedAmount.Value
-                            : DBNull.Value);
+                    command.Parameters.Add("@ApprovalLevel", SqlDbType.Int).Value =
+                        decision.ApprovalLevel;
 
-                    command.Parameters.Add("@IsOverride", SqlDbType.Bit).Value = decision.IsOverride;
-      
+                    command.Parameters.Add("@ApproverId", SqlDbType.Int).Value =
+                        decision.ApproverId;
 
-                    command.Parameters.AddWithValue(
-                        "@Remarks",
+                    command.Parameters.Add("@Decision", SqlDbType.NVarChar, 30).Value =
+                        decision.Decision;
+
+                    SqlParameter amountParameter =
+                        command.Parameters.Add("@ApprovedAmount", SqlDbType.Decimal);
+
+                    amountParameter.Precision = 18;
+                    amountParameter.Scale = 2;
+                    amountParameter.Value = decision.ApprovedAmount.HasValue
+                        ? (object)decision.ApprovedAmount.Value
+                        : DBNull.Value;
+
+                    command.Parameters.Add("@IsOverride", SqlDbType.Bit).Value =
+                        decision.IsOverride;
+
+                    command.Parameters.Add("@Remarks", SqlDbType.NVarChar, 1000).Value =
                         string.IsNullOrWhiteSpace(decision.Remarks)
                             ? (object)DBNull.Value
-                            : decision.Remarks);
+                            : decision.Remarks;
 
                     connection.Open();
 

@@ -10,6 +10,7 @@ namespace LendingSystem.Models
         public DateTime DueDate { get; set; }
         public decimal PrincipalDue { get; set; }
         public decimal InterestDue { get; set; }
+        public decimal ServiceChargeDue { get; set; }
         public decimal TotalDue { get; set; }
         public decimal AmountPaid { get; set; }
         public string PaymentStatus { get; set; }

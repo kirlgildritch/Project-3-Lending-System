@@ -20,7 +20,13 @@ namespace LendingSystem.Data
                         lad.LoanApplicationDocumentId,
                         lad.ApplicationId,
                         lad.LoanProductDocumentId,
-                        lpd.DocumentName,
+                        CASE
+                            WHEN lad.DocumentNameSnapshot IS NULL
+                                THEN N'Legacy (current product name): ' + lpd.DocumentName
+                            ELSE lad.DocumentNameSnapshot
+                        END AS DocumentName,
+                        lad.IsRequiredSnapshot AS IsRequired,
+                        lad.ReviewStatus,
                         lad.IsSubmitted,
                         lad.SubmittedAt,
                         lad.Remarks
@@ -28,7 +34,8 @@ namespace LendingSystem.Data
                     INNER JOIN LoanProductDocuments lpd
                         ON lad.LoanProductDocumentId = lpd.LoanProductDocumentId
                     WHERE lad.ApplicationId = @ApplicationId
-                    ORDER BY lpd.DocumentName";
+                    ORDER BY COALESCE(lad.DocumentNameSnapshot, lpd.DocumentName),
+                             lad.LoanApplicationDocumentId";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
         {
@@ -46,6 +53,14 @@ namespace LendingSystem.Data
                         ApplicationId = Convert.ToInt32(reader["ApplicationId"]),
                         LoanProductDocumentId = Convert.ToInt32(reader["LoanProductDocumentId"]),
                         DocumentName = reader["DocumentName"].ToString(),
+                        IsRequired = reader["IsRequired"] == DBNull.Value
+                            ? (bool?)null
+                            : Convert.ToBoolean(reader["IsRequired"]),
+                        ReviewStatus = reader["ReviewStatus"] == DBNull.Value
+                            ? (Convert.ToBoolean(reader["IsSubmitted"])
+                                ? LoanApplicationDocumentReviewStatuses.Submitted
+                                : LoanApplicationDocumentReviewStatuses.NotSubmitted)
+                            : reader["ReviewStatus"].ToString(),
                         IsSubmitted = Convert.ToBoolean(reader["IsSubmitted"]),
                         SubmittedAt = reader["SubmittedAt"] == DBNull.Value
                             ? (DateTime?)null
@@ -69,15 +84,26 @@ public void Add(LoanApplicationDocument document)
     using (SqlConnection connection = DatabaseConnection.GetConnection())
     {
         string query = @"
-            INSERT INTO LoanApplicationDocuments
-                (ApplicationId, LoanProductDocumentId, IsSubmitted, SubmittedAt, Remarks)
-            VALUES
-                (@ApplicationId, @LoanProductDocumentId, @IsSubmitted, @SubmittedAt, @Remarks)";
+            INSERT INTO dbo.LoanApplicationDocuments
+                (ApplicationId, LoanProductDocumentId, DocumentNameSnapshot,
+                 IsRequiredSnapshot, ReviewStatus, IsSubmitted, SubmittedAt, Remarks)
+            SELECT
+                @ApplicationId,
+                lpd.LoanProductDocumentId,
+                lpd.DocumentName,
+                lpd.IsRequired,
+                @ReviewStatus,
+                @IsSubmitted,
+                @SubmittedAt,
+                @Remarks
+            FROM dbo.LoanProductDocuments lpd
+            WHERE lpd.LoanProductDocumentId = @LoanProductDocumentId";
 
         using (SqlCommand command = new SqlCommand(query, connection))
         {
             command.Parameters.Add("@ApplicationId", SqlDbType.Int).Value = document.ApplicationId;
             command.Parameters.Add("@LoanProductDocumentId", SqlDbType.Int).Value = document.LoanProductDocumentId;
+            command.Parameters.Add("@ReviewStatus", SqlDbType.NVarChar, 30).Value = document.ReviewStatus;
             command.Parameters.Add("@IsSubmitted", SqlDbType.Bit).Value = document.IsSubmitted;
 
             command.Parameters.Add("@SubmittedAt", SqlDbType.DateTime2).Value =
@@ -87,7 +113,10 @@ public void Add(LoanApplicationDocument document)
                 (object)document.Remarks ?? DBNull.Value;
 
             connection.Open();
-            command.ExecuteNonQuery();
+            if (command.ExecuteNonQuery() != 1)
+            {
+                throw new InvalidOperationException("The loan product document was not found.");
+            }
         }
     }
 }
@@ -98,6 +127,7 @@ public void Update(LoanApplicationDocument document)
         string query = @"
             UPDATE LoanApplicationDocuments
             SET
+                ReviewStatus = @ReviewStatus,
                 IsSubmitted = @IsSubmitted,
                 SubmittedAt = @SubmittedAt,
                 Remarks = @Remarks
@@ -105,6 +135,7 @@ public void Update(LoanApplicationDocument document)
 
         using (SqlCommand command = new SqlCommand(query, connection))
         {
+            command.Parameters.Add("@ReviewStatus", SqlDbType.NVarChar, 30).Value = document.ReviewStatus;
             command.Parameters.Add("@IsSubmitted", SqlDbType.Bit).Value = document.IsSubmitted;
 
             command.Parameters.Add("@SubmittedAt", SqlDbType.DateTime2).Value =

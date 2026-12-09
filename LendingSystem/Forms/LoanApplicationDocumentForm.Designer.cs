@@ -30,9 +30,16 @@
         {
             this.lblApplication = new System.Windows.Forms.Label();
             this.lblDocumentStatus = new System.Windows.Forms.Label();
+            this.lblChecklistFilter = new System.Windows.Forms.Label();
+            this.lblChecklistSummary = new System.Windows.Forms.Label();
             this.cmbApplication = new System.Windows.Forms.ComboBox();
+            this.cmbChecklistFilter = new System.Windows.Forms.ComboBox();
+            this.lblApplicationId = new System.Windows.Forms.Label();
+            this.txtApplicationId = new System.Windows.Forms.TextBox();
             this.lblBorrower = new System.Windows.Forms.Label();
             this.txtBorrower = new System.Windows.Forms.TextBox();
+            this.lblLoanProductName = new System.Windows.Forms.Label();
+            this.txtLoanProductName = new System.Windows.Forms.TextBox();
             this.dgvDocuments = new System.Windows.Forms.DataGridView();
             this.cmbDocumentStatus = new System.Windows.Forms.ComboBox();
             this.lblSubmissionDate = new System.Windows.Forms.Label();
@@ -60,7 +67,7 @@
             this.lblDocumentStatus.Name = "lblDocumentStatus";
             this.lblDocumentStatus.Size = new System.Drawing.Size(92, 13);
             this.lblDocumentStatus.TabIndex = 1;
-            this.lblDocumentStatus.Text = "Document Status:";
+            this.lblDocumentStatus.Text = "Review Status:";
             // 
             // cmbApplication
             // 
@@ -75,20 +82,56 @@
             // lblBorrower
             // 
             this.lblBorrower.AutoSize = true;
-            this.lblBorrower.Location = new System.Drawing.Point(64, 112);
+            this.lblBorrower.Location = new System.Drawing.Point(332, 112);
             this.lblBorrower.Name = "lblBorrower";
             this.lblBorrower.Size = new System.Drawing.Size(52, 13);
             this.lblBorrower.TabIndex = 3;
             this.lblBorrower.Text = "Borrower:";
             // 
+            // lblApplicationId
+            // 
+            this.lblApplicationId.AutoSize = true;
+            this.lblApplicationId.Location = new System.Drawing.Point(64, 112);
+            this.lblApplicationId.Name = "lblApplicationId";
+            this.lblApplicationId.Size = new System.Drawing.Size(78, 13);
+            this.lblApplicationId.TabIndex = 4;
+            this.lblApplicationId.Text = "Application ID:";
+            // 
+            // txtApplicationId
+            // 
+            this.txtApplicationId.Location = new System.Drawing.Point(172, 109);
+            this.txtApplicationId.Name = "txtApplicationId";
+            this.txtApplicationId.ReadOnly = true;
+            this.txtApplicationId.Size = new System.Drawing.Size(145, 20);
+            this.txtApplicationId.TabIndex = 5;
+            this.txtApplicationId.TabStop = false;
+            // 
             // txtBorrower
             // 
-            this.txtBorrower.Location = new System.Drawing.Point(172, 109);
+            this.txtBorrower.Location = new System.Drawing.Point(430, 109);
             this.txtBorrower.Name = "txtBorrower";
             this.txtBorrower.ReadOnly = true;
-            this.txtBorrower.Size = new System.Drawing.Size(207, 20);
-            this.txtBorrower.TabIndex = 4;
+            this.txtBorrower.Size = new System.Drawing.Size(369, 20);
+            this.txtBorrower.TabIndex = 6;
             this.txtBorrower.TabStop = false;
+            // 
+            // lblLoanProductName
+            // 
+            this.lblLoanProductName.AutoSize = true;
+            this.lblLoanProductName.Location = new System.Drawing.Point(64, 152);
+            this.lblLoanProductName.Name = "lblLoanProductName";
+            this.lblLoanProductName.Size = new System.Drawing.Size(68, 13);
+            this.lblLoanProductName.TabIndex = 7;
+            this.lblLoanProductName.Text = "Loan Product:";
+            // 
+            // txtLoanProductName
+            // 
+            this.txtLoanProductName.Location = new System.Drawing.Point(172, 149);
+            this.txtLoanProductName.Name = "txtLoanProductName";
+            this.txtLoanProductName.ReadOnly = true;
+            this.txtLoanProductName.Size = new System.Drawing.Size(627, 20);
+            this.txtLoanProductName.TabIndex = 8;
+            this.txtLoanProductName.TabStop = false;
             // 
             // dgvDocuments
             // 
@@ -105,6 +148,36 @@
             this.dgvDocuments.Size = new System.Drawing.Size(732, 187);
             this.dgvDocuments.TabIndex = 5;
             this.dgvDocuments.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvDocuments_CellClick);
+            this.dgvDocuments.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.dgvDocuments_CellFormatting);
+            // 
+            // lblChecklistFilter
+            // 
+            this.lblChecklistFilter.AutoSize = true;
+            this.lblChecklistFilter.Location = new System.Drawing.Point(67, 392);
+            this.lblChecklistFilter.Name = "lblChecklistFilter";
+            this.lblChecklistFilter.Size = new System.Drawing.Size(35, 13);
+            this.lblChecklistFilter.TabIndex = 13;
+            this.lblChecklistFilter.Text = "Show:";
+            // 
+            // cmbChecklistFilter
+            // 
+            this.cmbChecklistFilter.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbChecklistFilter.FormattingEnabled = true;
+            this.cmbChecklistFilter.Location = new System.Drawing.Point(112, 388);
+            this.cmbChecklistFilter.Name = "cmbChecklistFilter";
+            this.cmbChecklistFilter.Size = new System.Drawing.Size(190, 21);
+            this.cmbChecklistFilter.TabIndex = 14;
+            this.cmbChecklistFilter.SelectedIndexChanged += new System.EventHandler(this.cmbChecklistFilter_SelectedIndexChanged);
+            // 
+            // lblChecklistSummary
+            // 
+            this.lblChecklistSummary.AutoEllipsis = true;
+            this.lblChecklistSummary.Location = new System.Drawing.Point(318, 392);
+            this.lblChecklistSummary.Name = "lblChecklistSummary";
+            this.lblChecklistSummary.Size = new System.Drawing.Size(481, 20);
+            this.lblChecklistSummary.TabIndex = 15;
+            this.lblChecklistSummary.Text = "Select an application to view its document checklist.";
+            this.lblChecklistSummary.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // cmbDocumentStatus
             // 
@@ -186,8 +259,15 @@
             this.Controls.Add(this.lblSubmissionDate);
             this.Controls.Add(this.cmbDocumentStatus);
             this.Controls.Add(this.dgvDocuments);
+            this.Controls.Add(this.lblChecklistSummary);
+            this.Controls.Add(this.cmbChecklistFilter);
+            this.Controls.Add(this.lblChecklistFilter);
+            this.Controls.Add(this.txtLoanProductName);
+            this.Controls.Add(this.lblLoanProductName);
             this.Controls.Add(this.txtBorrower);
             this.Controls.Add(this.lblBorrower);
+            this.Controls.Add(this.txtApplicationId);
+            this.Controls.Add(this.lblApplicationId);
             this.Controls.Add(this.cmbApplication);
             this.Controls.Add(this.lblDocumentStatus);
             this.Controls.Add(this.lblApplication);
@@ -207,9 +287,16 @@
 
         private System.Windows.Forms.Label lblApplication;
         private System.Windows.Forms.Label lblDocumentStatus;
+        private System.Windows.Forms.Label lblChecklistFilter;
+        private System.Windows.Forms.Label lblChecklistSummary;
         private System.Windows.Forms.ComboBox cmbApplication;
+        private System.Windows.Forms.ComboBox cmbChecklistFilter;
+        private System.Windows.Forms.Label lblApplicationId;
+        private System.Windows.Forms.TextBox txtApplicationId;
         private System.Windows.Forms.Label lblBorrower;
         private System.Windows.Forms.TextBox txtBorrower;
+        private System.Windows.Forms.Label lblLoanProductName;
+        private System.Windows.Forms.TextBox txtLoanProductName;
         private System.Windows.Forms.DataGridView dgvDocuments;
         private System.Windows.Forms.ComboBox cmbDocumentStatus;
         private System.Windows.Forms.Label lblSubmissionDate;

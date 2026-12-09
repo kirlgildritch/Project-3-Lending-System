@@ -1,15 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
-using LendingSystem.Data;
+﻿using LendingSystem.Data;
 using LendingSystem.Managers;
 using LendingSystem.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows.Forms;
+
 
 namespace LendingSystem.Forms
 {
@@ -20,21 +16,39 @@ namespace LendingSystem.Forms
         private readonly CustomerManager _customerManager;
 
         private int _selectedLoanApplicationDocumentId = 0;
+        private List<LoanApplicationDocument> _applicationDocuments =
+            new List<LoanApplicationDocument>();
+
         public LoanApplicationDocumentForm()
         {
             InitializeComponent();
-            _loanApplicationManager = new LoanApplicationManager(new LoanApplicationRepository());
+            _loanApplicationManager = new LoanApplicationManager(
+    new LoanApplicationRepository(),
+    new UserManager(new UserRepository()),
+    new LoanApprovalDecisionRepository(),
+    new LoanApprovalConditionManager(new LoanApprovalConditionRepository()),
+    new LoanProductRepository());
+
             _loanApplicationDocumentManager = new LoanApplicationDocumentManager(new LoanApplicationDocumentRepository());
             _customerManager = new CustomerManager();
 
             cmbDocumentStatus.Items.Clear();
-            cmbDocumentStatus.Items.Add("Not Submitted");
-            cmbDocumentStatus.Items.Add("Submitted");
-            cmbDocumentStatus.SelectedIndex = 0;
+            cmbDocumentStatus.Items.AddRange(new object[]
+            {
+                LoanApplicationDocumentReviewStatuses.NotSubmitted,
+                LoanApplicationDocumentReviewStatuses.Submitted,
+                LoanApplicationDocumentReviewStatuses.UnderReview,
+                LoanApplicationDocumentReviewStatuses.Accepted,
+                LoanApplicationDocumentReviewStatuses.NeedsResubmission
+            });
+            cmbDocumentStatus.SelectedItem = LoanApplicationDocumentReviewStatuses.NotSubmitted;
 
-
-        
-
+            cmbChecklistFilter.Items.AddRange(new object[]
+            {
+                "All documents",
+                "Required outstanding"
+            });
+            cmbChecklistFilter.SelectedIndex = 0;
         }
 
         private void btnUpdate_Click(object sender, EventArgs e)
@@ -51,10 +65,25 @@ namespace LendingSystem.Forms
 
             try
             {
+                string reviewStatus = cmbDocumentStatus.SelectedItem == null
+                    ? null
+                    : cmbDocumentStatus.SelectedItem.ToString();
+
+                if (!LoanApplicationDocumentReviewStatuses.IsValid(reviewStatus))
+                {
+                    MessageBox.Show(
+                        "Please select a valid document review status.",
+                        "Validation",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
+
                 LoanApplicationDocument document = new LoanApplicationDocument
                 {
                     LoanApplicationDocumentId = _selectedLoanApplicationDocumentId,
-                    IsSubmitted = cmbDocumentStatus.SelectedItem.ToString() == "Submitted",
+                    ReviewStatus = reviewStatus,
+                    IsSubmitted = reviewStatus != LoanApplicationDocumentReviewStatuses.NotSubmitted,
                     SubmittedAt = dtpSubmissionDate.Checked
                         ? dtpSubmissionDate.Value
                         : (DateTime?)null,
@@ -88,18 +117,21 @@ namespace LendingSystem.Forms
 
         private void btnClear_Click(object sender, EventArgs e)
         {
-            _selectedLoanApplicationDocumentId = 0;
+            ResetDocumentEditor();
+            dgvDocuments.ClearSelection();
+        }
 
-            cmbDocumentStatus.SelectedIndex = 0;
+        private void ResetDocumentEditor()
+        {
+            _selectedLoanApplicationDocumentId = 0;
+            cmbDocumentStatus.SelectedItem = LoanApplicationDocumentReviewStatuses.NotSubmitted;
             dtpSubmissionDate.Checked = false;
             txtRemarks.Clear();
-
-            dgvDocuments.ClearSelection();
         }
 
         private void LoanApplicationDocumentForm_Load(object sender, EventArgs e)
         {
-       
+
             LoadApplications();
         }
 
@@ -108,7 +140,7 @@ namespace LendingSystem.Forms
             try
             {
                 List<LoanApplication> applications = _loanApplicationManager.GetAll();
-      
+
                 cmbApplication.DataSource = null;
                 cmbApplication.DisplayMember = "ApplicationId";
                 cmbApplication.ValueMember = "ApplicationId";
@@ -128,9 +160,18 @@ namespace LendingSystem.Forms
         {
             if (cmbApplication.SelectedItem is LoanApplication application)
             {
+                txtApplicationId.Text = application.ApplicationId.ToString();
+                txtLoanProductName.Text = application.LoanProductName ?? string.Empty;
                 LoadBorrower(application.CustomerId);
                 LoadDocuments(application.ApplicationId);
+                return;
             }
+
+            txtApplicationId.Clear();
+            txtBorrower.Clear();
+            txtLoanProductName.Clear();
+            _applicationDocuments.Clear();
+            RefreshDocumentChecklist();
         }
 
         private void LoadBorrower(int customerId)
@@ -150,6 +191,7 @@ namespace LendingSystem.Forms
             }
             catch (Exception ex)
             {
+                txtBorrower.Clear();
                 MessageBox.Show(
                     "Error loading borrower information: " + ex.Message,
                     "Error",
@@ -161,19 +203,126 @@ namespace LendingSystem.Forms
         {
             try
             {
-                List<LoanApplicationDocument> documents =
+                _applicationDocuments =
                     _loanApplicationDocumentManager.GetByApplicationId(applicationId);
-
-                dgvDocuments.DataSource = null;
-                dgvDocuments.DataSource = documents;
+                RefreshDocumentChecklist();
             }
             catch (Exception ex)
             {
+                _applicationDocuments.Clear();
+                RefreshDocumentChecklist();
                 MessageBox.Show(
                     "Error loading application documents: " + ex.Message,
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
+            }
+        }
+
+        private void FormatDocumentGrid()
+        {
+            if (!dgvDocuments.Columns.Contains("DocumentName") ||
+                !dgvDocuments.Columns.Contains("IsRequired") ||
+                !dgvDocuments.Columns.Contains("ReviewStatus") ||
+                !dgvDocuments.Columns.Contains("SubmittedAt"))
+            {
+                return;
+            }
+
+            ReplaceBooleanColumnWithTextColumn("IsRequired", "Requirement");
+
+            dgvDocuments.Columns["LoanApplicationDocumentId"].Visible = false;
+            dgvDocuments.Columns["ApplicationId"].Visible = false;
+            dgvDocuments.Columns["LoanProductDocumentId"].Visible = false;
+            dgvDocuments.Columns["IsSubmitted"].Visible = false;
+            dgvDocuments.Columns["Remarks"].Visible = false;
+
+            dgvDocuments.Columns["DocumentName"].HeaderText = "Document Name";
+            dgvDocuments.Columns["DocumentName"].DisplayIndex = 0;
+            dgvDocuments.Columns["IsRequired"].DisplayIndex = 1;
+            dgvDocuments.Columns["ReviewStatus"].HeaderText = "Review Status";
+            dgvDocuments.Columns["ReviewStatus"].DisplayIndex = 2;
+            dgvDocuments.Columns["SubmittedAt"].HeaderText = "Submission Date";
+            dgvDocuments.Columns["SubmittedAt"].DisplayIndex = 3;
+            dgvDocuments.Columns["SubmittedAt"].DefaultCellStyle.Format = "g";
+        }
+
+        private void ReplaceBooleanColumnWithTextColumn(string propertyName, string headerText)
+        {
+            int displayIndex = dgvDocuments.Columns[propertyName].DisplayIndex;
+            dgvDocuments.Columns.Remove(propertyName);
+
+            DataGridViewTextBoxColumn textColumn = new DataGridViewTextBoxColumn
+            {
+                Name = propertyName,
+                DataPropertyName = propertyName,
+                HeaderText = headerText,
+                SortMode = DataGridViewColumnSortMode.Automatic
+            };
+
+            dgvDocuments.Columns.Add(textColumn);
+            textColumn.DisplayIndex = displayIndex;
+        }
+
+        private void dgvDocuments_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0)
+                return;
+
+            string columnName = dgvDocuments.Columns[e.ColumnIndex].Name;
+            if (columnName == "IsRequired")
+            {
+                e.Value = e.Value == null || e.Value == DBNull.Value
+                    ? "Legacy: unknown"
+                    : Convert.ToBoolean(e.Value) ? "Required" : "Optional";
+                e.FormattingApplied = true;
+            }
+        }
+
+        private void RefreshDocumentChecklist()
+        {
+            IEnumerable<LoanApplicationDocument> documents = _applicationDocuments;
+            if (cmbChecklistFilter.SelectedIndex == 1)
+            {
+                documents = documents.Where(document =>
+                    document.IsRequired == true &&
+                    document.ReviewStatus != LoanApplicationDocumentReviewStatuses.Accepted);
+            }
+
+            dgvDocuments.DataSource = null;
+            dgvDocuments.DataSource = documents.ToList();
+            FormatDocumentGrid();
+            dgvDocuments.ClearSelection();
+            ResetDocumentEditor();
+
+            if (_applicationDocuments.Count == 0)
+            {
+                lblChecklistSummary.Text = "No document checklist records are available for this application.";
+                return;
+            }
+
+            int requiredCount = _applicationDocuments.Count(document => document.IsRequired == true);
+            int acceptedRequiredCount = _applicationDocuments.Count(document =>
+                document.IsRequired == true &&
+                document.ReviewStatus == LoanApplicationDocumentReviewStatuses.Accepted);
+            int outstandingRequiredCount = requiredCount - acceptedRequiredCount;
+            int optionalCount = _applicationDocuments.Count(document => document.IsRequired == false);
+            int legacyRequirementCount = _applicationDocuments.Count(document => !document.IsRequired.HasValue);
+
+            lblChecklistSummary.Text = string.Format(
+                "Required accepted: {0}/{1}  |  Outstanding: {2}  |  Optional: {3}  |  Legacy unknown: {4}",
+                acceptedRequiredCount,
+                requiredCount,
+                outstandingRequiredCount,
+                optionalCount,
+                legacyRequirementCount);
+        }
+
+        private void cmbChecklistFilter_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (cmbApplication.SelectedItem is LoanApplication)
+            {
+                RefreshDocumentChecklist();
             }
         }
 
@@ -190,9 +339,12 @@ namespace LendingSystem.Forms
             bool isSubmitted =
                 Convert.ToBoolean(row.Cells["IsSubmitted"].Value);
 
-            cmbDocumentStatus.SelectedItem = isSubmitted
-                ? "Submitted"
-                : "Not Submitted";
+            string reviewStatus = Convert.ToString(row.Cells["ReviewStatus"].Value);
+            cmbDocumentStatus.SelectedItem = LoanApplicationDocumentReviewStatuses.IsValid(reviewStatus)
+                ? reviewStatus
+                : isSubmitted
+                    ? LoanApplicationDocumentReviewStatuses.Submitted
+                    : LoanApplicationDocumentReviewStatuses.NotSubmitted;
 
             object submittedAtValue = row.Cells["SubmittedAt"].Value;
 

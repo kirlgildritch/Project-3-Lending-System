@@ -16,105 +16,123 @@ namespace LendingSystem.Managers
         }
 
         public List<LoanApplicationDocument> GetByApplicationId(int applicationId)
-{
-    if (applicationId <= 0)
-    {
-        throw new ArgumentException("Invalid application ID.");
-    }
+        {
+            if (applicationId <= 0)
+            {
+                throw new ArgumentException("Invalid application ID.");
+            }
 
-    return _documentRepository.GetByApplicationId(applicationId);
-}
+            return _documentRepository.GetByApplicationId(applicationId);
+        }
 
+        public void Add(LoanApplicationDocument document)
+        {
+            ValidateDocument(document);
+            NormalizeReviewStatus(document);
 
-public void Add(LoanApplicationDocument document)
-{
-    if (document == null)
-    {
-        throw new ArgumentNullException("document");
-    }
+            bool alreadyExists = _documentRepository
+                .GetByApplicationId(document.ApplicationId)
+                .Exists(existing => existing.LoanProductDocumentId == document.LoanProductDocumentId);
 
-    if (document.ApplicationId <= 0)
-    {
-        throw new ArgumentException("Invalid application ID.");
-    }
+            if (alreadyExists)
+            {
+                throw new ArgumentException(
+                    "This document already exists for this loan application.");
+            }
 
-    if (document.LoanProductDocumentId <= 0)
-    {
-        throw new ArgumentException("Invalid loan product document ID.");
-    }
+            _documentRepository.Add(document);
+        }
 
-    if (document.Remarks != null && document.Remarks.Length > 255)
-    {
-        throw new ArgumentException("Remarks cannot exceed 255 characters.");
-    }
+        public void Update(LoanApplicationDocument document)
+        {
+            if (document == null)
+            {
+                throw new ArgumentNullException(nameof(document));
+            }
 
-    document.Remarks = string.IsNullOrWhiteSpace(document.Remarks)
-        ? null
-        : document.Remarks.Trim();
+            if (document.LoanApplicationDocumentId <= 0)
+            {
+                throw new ArgumentException("Invalid application document ID.");
+            }
 
-    if (document.IsSubmitted)
-    {
-        document.SubmittedAt = document.SubmittedAt ?? DateTime.Now;
-    }
-    else
-    {
-        document.SubmittedAt = null;
-    }
+            ValidateRemarks(document);
+            NormalizeRemarks(document);
+            NormalizeReviewStatus(document);
 
-    bool alreadyExists = _documentRepository
-        .GetByApplicationId(document.ApplicationId)
-        .Exists(d => d.LoanProductDocumentId == document.LoanProductDocumentId);
+            _documentRepository.Update(document);
+        }
 
-    if (alreadyExists)
-    {
-        throw new ArgumentException(
-            "This document already exists for this loan application.");
-    }
+        public void Delete(int loanApplicationDocumentId)
+        {
+            if (loanApplicationDocumentId <= 0)
+            {
+                throw new ArgumentException("Invalid application document ID.");
+            }
 
-    _documentRepository.Add(document);
-}
+            _documentRepository.Delete(loanApplicationDocumentId);
+        }
 
-public void Update(LoanApplicationDocument document)
-{
-    if (document == null)
-    {
-        throw new ArgumentNullException("document");
-    }
+        private static void ValidateDocument(LoanApplicationDocument document)
+        {
+            if (document == null)
+            {
+                throw new ArgumentNullException(nameof(document));
+            }
 
-    if (document.LoanApplicationDocumentId <= 0)
-    {
-        throw new ArgumentException("Invalid application document ID.");
-    }
+            if (document.ApplicationId <= 0)
+            {
+                throw new ArgumentException("Invalid application ID.");
+            }
 
-    if (document.Remarks != null && document.Remarks.Length > 255)
-    {
-        throw new ArgumentException("Remarks cannot exceed 255 characters.");
-    }
+            if (document.LoanProductDocumentId <= 0)
+            {
+                throw new ArgumentException("Invalid loan product document ID.");
+            }
 
-    document.Remarks = string.IsNullOrWhiteSpace(document.Remarks)
-        ? null
-        : document.Remarks.Trim();
+            ValidateRemarks(document);
+            NormalizeRemarks(document);
+        }
 
-    if (document.IsSubmitted)
-    {
-        document.SubmittedAt = document.SubmittedAt ?? DateTime.Now;
-    }
-    else
-    {
-        document.SubmittedAt = null;
-    }
+        private static void ValidateRemarks(LoanApplicationDocument document)
+        {
+            if (document.Remarks != null && document.Remarks.Length > 255)
+            {
+                throw new ArgumentException("Remarks cannot exceed 255 characters.");
+            }
+        }
 
-    _documentRepository.Update(document);
-}
+        private static void NormalizeRemarks(LoanApplicationDocument document)
+        {
+            document.Remarks = string.IsNullOrWhiteSpace(document.Remarks)
+                ? null
+                : document.Remarks.Trim();
+        }
 
-public void Delete(int loanApplicationDocumentId)
-{
-    if (loanApplicationDocumentId <= 0)
-    {
-        throw new ArgumentException("Invalid application document ID.");
-    }
+        private static void NormalizeReviewStatus(LoanApplicationDocument document)
+        {
+            if (string.IsNullOrWhiteSpace(document.ReviewStatus))
+            {
+                document.ReviewStatus = document.IsSubmitted
+                    ? LoanApplicationDocumentReviewStatuses.Submitted
+                    : LoanApplicationDocumentReviewStatuses.NotSubmitted;
+            }
 
-    _documentRepository.Delete(loanApplicationDocumentId);
-}
+            if (!LoanApplicationDocumentReviewStatuses.IsValid(document.ReviewStatus))
+            {
+                throw new ArgumentException("Select a valid document review status.");
+            }
+
+            document.IsSubmitted = document.ReviewStatus !=
+                LoanApplicationDocumentReviewStatuses.NotSubmitted;
+
+            if (document.IsSubmitted)
+            {
+                document.SubmittedAt = document.SubmittedAt ?? DateTime.Now;
+            }
+            else
+            {
+                document.SubmittedAt = null;
+            }
+        }
     }
 }
