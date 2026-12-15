@@ -767,6 +767,7 @@
     <Content Include="Database\AddRepaymentCapacityEvaluationColumns.sql" />
     <Content Include="Database\AddOnlineFinancialDeclarations.sql" />
     <Content Include="Database\AddPaymentScheduleServiceChargeDue.sql" />
+    <Content Include="Database\ResetAndSeedDemoData.sql" />
     <Content Include="Database\UpdatePaymentScheduleTotalCalculation.sql" />
     <Content Include="Database\CreatePaymentAllocationsTable.sql" />
     <Content Include="Database\AddPenaltyAssessmentUniqueIndex.sql" />
