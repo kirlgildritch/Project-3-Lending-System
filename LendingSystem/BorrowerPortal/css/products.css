@@ -1,0 +1,197 @@
+
+/* Product catalog */
+
+.product-count {
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin-bottom: 18px;
+}
+
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+/* Product card */
+
+.product-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+    transition: box-shadow 0.2s, border-color 0.2s;
+}
+
+.product-card:hover {
+    border-color: #A7C4B5;
+    box-shadow: 0 6px 20px rgba(24, 61, 50, 0.06);
+}
+
+/* Product header */
+
+.product-type {
+    display: inline-block;
+    background: #EDF5F0;
+    color: var(--primary);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.product-header h2 {
+    font-size: 20px;
+    color: var(--sidebar);
+    line-height: 1.4;
+    margin-bottom: 6px;
+    overflow-wrap: anywhere;
+}
+
+.product-header p {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+/* Loan amount */
+
+.product-amount {
+    background: #EDF5F0;
+    border-radius: 8px;
+    padding: 16px;
+}
+
+.product-amount p {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.product-amount h3 {
+    color: var(--primary);
+    font-size: 19px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+/* Product information */
+
+.product-info {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.product-info > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.product-info span {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.product-info strong {
+    font-size: 13px;
+    font-weight: 600;
+    text-align: right;
+}
+
+/* Loan terms */
+
+.product-terms {
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+}
+
+.product-terms h4,
+.product-requirements h4 {
+    font-size: 14px;
+    color: var(--sidebar);
+    margin-bottom: 12px;
+    font-weight: 600;
+}
+
+.term-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.term-item {
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+/* Document requirements */
+
+.product-requirements ul {
+    padding-left: 18px;
+}
+
+.product-requirements li {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 7px;
+    overflow-wrap: anywhere;
+}
+
+.product-requirements li::marker {
+    color: var(--primary);
+}
+
+.product-requirements p,
+.product-terms p {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+/* Product actions */
+
+.product-actions {
+    margin-top: auto;
+    padding-top: 8px;
+}
+
+.product-actions .btn-primary {
+    width: 100%;
+}
+
+/* Responsive layout */
+
+@media (max-width: 1400px) {
+    .product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1000px) {
+    .product-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .product-card {
+        padding: 18px;
+    }
+
+    .product-header h2 {
+        font-size: 18px;
+    }
+
+    .product-amount h3 {
+        font-size: 17px;
+    }
+}

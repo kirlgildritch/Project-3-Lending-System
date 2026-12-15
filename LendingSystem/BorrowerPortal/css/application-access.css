@@ -1,0 +1,77 @@
+.application-access-page {
+    min-height: 100vh;
+}
+
+.application-access-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(24, 61, 50, 0.48);
+}
+
+.application-access-dialog {
+    width: min(100%, 540px);
+    padding: 28px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 20px 60px rgba(17, 39, 31, 0.24);
+}
+
+.application-access-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.application-access-icon {
+    display: grid;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 50%;
+    background: #FEF3C7;
+    color: var(--warning);
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.application-access-eyebrow {
+    margin-bottom: 3px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.application-access-dialog h1 {
+    color: var(--sidebar);
+    font-size: 21px;
+    line-height: 1.35;
+}
+
+.application-access-dialog > p {
+    color: var(--text-secondary);
+    line-height: 1.65;
+}
+
+.application-access-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+}
+
+@media (max-width: 520px) {
+    .application-access-dialog {
+        padding: 22px;
+    }
+
+    .application-access-actions,
+    .application-access-actions .btn-primary {
+        width: 100%;
+    }
+}
