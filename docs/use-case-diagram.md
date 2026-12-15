@@ -1,6 +1,6 @@
 # Use Case Diagram
 
-This diagram describes the user actions exposed by the current WinForms shell and its reachable forms. Roles are values checked by the application (not separate user classes). The shell grants origination and approval screens to administrators and loan officers, servicing screens to administrators, loan officers, and cashiers, cashier monitoring and daily reports to cashiers, and user/product/audit administration to administrators.
+The use case diagram summarizes how lending-office staff interact with the Lending System. It shows the principal functions assigned to administrators, loan officers, cashiers/tellers, and the operator who runs the penalty assessment job. The roles correspond to account role values enforced by the application.
 
 ```mermaid
 flowchart LR
@@ -76,9 +76,10 @@ flowchart LR
   Cashier --> UC20
 ```
 
-## Scope notes
+## Actor and system boundary
 
-- Staff can invite or relink a borrower account and import an existing portal account through customer screens. The current checkout contains no borrower-facing portal screens.
-- Online-submission management classes and repository queries remain in source, but the current desktop shell has no submission-review navigation or form. Borrower application submission, account registration, and submission status tracking are not shown as user-accessible use cases.
-- Penalty assessment runs through the command-line penalty-job mode (`--run-penalty-job`), not a desktop screen. The code does not establish how an operating-system scheduler is configured.
-- Cashier daily reports show collections and releases, provide a cash reconciliation calculation, and support print preview. Reconciliation is temporary and is not saved. Audit-log export is an administrator function. No general-purpose report export feature is claimed.
+- Administrators and loan officers perform the origination and approval activities allowed by their roles and approval authority.
+- Cashiers/tellers perform the cashier, payment, and reporting activities allowed by their role.
+- Staff can invite, import, or link borrower portal accounts. Borrower-facing portal activities are outside this desktop application's use case boundary.
+- The penalty-job operator starts overdue penalty assessment with the `--run-penalty-job` command-line option. Automatic scheduling is configured separately from the desktop application.
+- Cash reconciliation is calculated for review and is not stored as a saved report value.

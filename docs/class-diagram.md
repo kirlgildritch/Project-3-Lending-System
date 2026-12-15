@@ -1,6 +1,6 @@
 # Class Diagram
 
-This diagram shows the current source's principal domain, service, calculation, persistence, and user-interface types. It is intentionally selective: generated WinForms designer partials, theme helpers, and simple display DTOs are omitted. Attribute lists show representative fields rather than every property. There are no role-specific `User` subclasses; role is a field on `User` and access is checked in the shell and managers.
+The class diagram presents representative classes from the system's domain, business services, calculation, persistence, and user-interface layers. It focuses on the main responsibilities and dependencies; generated WinForms designer classes and simple display models are omitted for readability. User role is stored as an attribute and is checked by the application when access is requested.
 
 ```mermaid
 classDiagram
@@ -406,9 +406,9 @@ CreditHistoryLengthCalculator ..> CustomerCreditHistory : uses input data
 PenaltyManager ..> PenaltyCalculator : calculates penalties
 ```
 
-## Notes
+## Diagram notes
 
-- `OnlineLoanSubmissionManager` and its repository/model remain in the project, but the current shell has no online-submission review screen. Borrower-facing portal UI is not present in this checkout.
-- `CustomerCreditHistory` remains as a calculation input model, but the customer credit-history repository and manager are absent from the current source tree; the class does not imply a current customer-history maintenance workflow.
-- `AmortizationEntry`, `LoanApprovalQueueItem`, `LoanPortfolioStatusSummary`, `CashierDashboardSnapshot`, and other result/view models exist in source but are omitted from the diagram for readability. `AmortizationEntry` is also inserted by the demo seed script.
-- Database relationships in this diagram indicate domain associations used by the code; see the ERD notes for limits on verifying physical constraints.
+- Staff-side borrower account management and online-submission data operations are represented in the domain and service layers. Borrower-facing portal screens are outside the desktop application's user-interface scope.
+- `CustomerCreditHistory` is used as an input to credit-history and credit-utilization calculations; customer credit-history maintenance is not represented as a staff workflow.
+- `AmortizationEntry`, `LoanApprovalQueueItem`, `LoanPortfolioStatusSummary`, `CashierDashboardSnapshot`, and other result models are omitted for readability.
+- Database entities and their relationships are summarized separately in the [entity relationship diagram](entity-relationship-diagram.md).

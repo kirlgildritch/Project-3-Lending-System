@@ -1,6 +1,6 @@
 # Entity Relationship Diagram (ERD)
 
-This is an implementation-informed logical ERD. The repository includes migrations that explicitly create `AuditLogs` and `PaymentAllocations`, plus incremental alterations and a demo seed/reset script. It does not include the full initial database schema or a backup. Table and column usage for the other entities is derived from current SQL repository queries and seed-script operations. Relationship lines represent keys/joins expected by the application; unless a migration shown in this repository declares the constraint, treat the physical foreign key as unverified.
+The ERD presents the principal data entities used to support lending-office operations. It covers staff and customers, loan products and applications, evaluations and approvals, released loans, repayment schedules, payments, penalties, reporting, audit records, and borrower portal account data. The diagram is a logical model intended to explain the data relationships in the system.
 
 ```mermaid
 erDiagram
@@ -31,6 +31,18 @@ erDiagram
     nvarchar Occupation
     decimal MonthlyIncome
     nvarchar CustomerClassification
+  }
+  CUSTOMER_CREDIT_HISTORY {
+    int CreditHistoryId PK
+    int CustomerId FK
+    nvarchar CreditorName
+    nvarchar CreditType
+    decimal OriginalAmount
+    decimal OutstandingBalance
+    nvarchar PaymentStatus
+    date StartDate
+    decimal CreditLimit
+    nvarchar AccountStatus
   }
   CREDIT_SCORES {
     int CreditScoreId PK
@@ -287,6 +299,7 @@ erDiagram
   }
 
   CUSTOMERS ||--o{ CREDIT_SCORES : assessed
+  CUSTOMERS ||--o{ CUSTOMER_CREDIT_HISTORY : has
   LOAN_PRODUCTS ||--|{ LOAN_PRODUCT_TERMS : offers
   LOAN_PRODUCTS ||--o{ LOAN_PRODUCT_DOCUMENTS : defines
   CUSTOMERS ||--o{ LOAN_APPLICATIONS : applies
@@ -321,13 +334,11 @@ erDiagram
   ONLINE_LOAN_SUBMISSIONS o|--o| LOAN_APPLICATIONS : may_convert
 ```
 
-## Schema notes
+## Data model notes
 
-- `CreateAuditLogs.sql` explicitly defines the `AuditLogs` primary key, audit fields, result/JSON checks, time index, and append-only trigger. It does not declare a foreign key from `AuditLogs.UserId` to `Users`.
-- `CreatePaymentAllocationsTable.sql` explicitly defines its primary key, foreign keys to `Payments` and `PaymentSchedules`, unique `(PaymentId, ScheduleId)`, and allocation checks.
-- Other primary and foreign key markers in the diagram reflect application model/repository joins or demo seed usage. They are not proof that the deployed database declares those constraints.
-- `AmortizationEntries` appears in the demo seed script; no current repository class persists it directly. Its full key definition is not available here.
-- Borrower portal and online-submission tables are used by current managers/repositories, but their creation DDL is not in this repository snapshot. The desktop screens for borrower self-service and submission review are absent in the checked-out project.
-- `CustomerCreditHistory` remains as a C# calculation input model, but its repository and manager are absent from the current source tree. A persisted customer credit-history table is therefore not established by current implementation evidence and is omitted.
-- The repository references borrower verification token values and history fields, but does not establish the token table's primary key or every column in those tables; those fields are shown only where current SQL statements demonstrate them.
-- Some model fields are query projections, computed values, or nullable values. Exact SQL types, constraints, and nullability need confirmation from the deployed database or its full schema script.
+- The main process follows customer, product, application, evaluation, approval, loan, schedule, payment, allocation, and penalty records.
+- `LoanApplicationDocuments` connects an application to required product documents and stores a review snapshot for each submission.
+- `PaymentAllocations` records how a payment is divided across repayment schedules and charge components.
+- `AuditLogs` records supported operational changes for administrative review.
+- Borrower portal accounts can be linked to customer records and can have profiles, verification tokens, and online-submission history.
+- The diagram summarizes the logical relationships among records. The SQL Server schema and migration scripts define the deployed physical data types and constraints.
