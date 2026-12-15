@@ -167,6 +167,94 @@ namespace LendingSystem.Data
             return payments;
         }
 
+        public List<Payment> GetAll()
+        {
+            List<Payment> payments = new List<Payment>();
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = "SELECT " + PaymentSelectColumns + @"
+                    FROM Payments
+                    ORDER BY PaymentDate DESC, PaymentId DESC;";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    connection.Open();
+
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                            payments.Add(ReadPayment(reader));
+                    }
+                }
+            }
+
+            return payments;
+        }
+
+        public decimal GetTotalCollectedAmount()
+        {
+            const string query = @"
+                SELECT COALESCE(
+                    SUM(CAST(PaymentAmount AS decimal(38, 2))),
+                    CAST(0 AS decimal(38, 2)))
+                FROM dbo.Payments;";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                connection.Open();
+                return Convert.ToDecimal(command.ExecuteScalar());
+            }
+        }
+
+        public Dictionary<DateTime, decimal> GetMonthlyCollectionTotals(
+            DateTime startDate,
+            DateTime endDateExclusive)
+        {
+            if (startDate.Date >= endDateExclusive.Date)
+            {
+                throw new ArgumentException(
+                    "The end date must be later than the start date.",
+                    nameof(endDateExclusive));
+            }
+
+            const string query = @"
+                SELECT
+                    YEAR(PaymentDate) AS ReportYear,
+                    MONTH(PaymentDate) AS ReportMonth,
+                    SUM(CAST(PaymentAmount AS decimal(38, 2))) AS Amount
+                FROM dbo.Payments
+                WHERE PaymentDate >= @StartDate
+                  AND PaymentDate < @EndDateExclusive
+                GROUP BY YEAR(PaymentDate), MONTH(PaymentDate)
+                ORDER BY ReportYear, ReportMonth;";
+
+            Dictionary<DateTime, decimal> totals = new Dictionary<DateTime, decimal>();
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                command.Parameters.Add("@StartDate", SqlDbType.Date).Value = startDate.Date;
+                command.Parameters.Add("@EndDateExclusive", SqlDbType.Date).Value = endDateExclusive.Date;
+                connection.Open();
+
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        DateTime month = new DateTime(
+                            reader.GetInt32(0),
+                            reader.GetInt32(1),
+                            1);
+                        totals.Add(month, reader.GetDecimal(2));
+                    }
+                }
+            }
+
+            return totals;
+        }
+
         private static Payment ReadPayment(SqlDataReader reader)
         {
             return new Payment

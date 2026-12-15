@@ -67,7 +67,7 @@ namespace LendingSystem.Data
 
                     connection.Open();
 
-                    return Convert.ToInt32(command.ExecuteScalar());
+                    return AuditWriter.Condition.Insert(command, "Add condition");
                 }
             }
         }
@@ -94,7 +94,7 @@ namespace LendingSystem.Data
 
                     connection.Open();
 
-                    return command.ExecuteNonQuery() > 0;
+                    return AuditWriter.Condition.Change(command, "Update condition", condition.ConditionId) > 0;
                 }
             }
         }
@@ -113,7 +113,7 @@ namespace LendingSystem.Data
 
                     connection.Open();
 
-                    return command.ExecuteNonQuery() > 0;
+                    return AuditWriter.Condition.Change(command, "Delete condition", conditionId) > 0;
                 }
             }
         }

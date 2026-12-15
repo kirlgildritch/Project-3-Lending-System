@@ -1,5 +1,6 @@
 using LendingSystem.Interfaces;
 using LendingSystem.Models;
+using LendingSystem.Security;
 using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
@@ -8,6 +9,28 @@ namespace LendingSystem.Data
 {
     public class UserRepository : IUserRepository
     {
+        // Recheck the signed-in account inside the posting transaction in case
+        // its role or active status changed while the form was open.
+        internal static void EnsureTransactionUser(SqlTransaction transaction, int? userId)
+        {
+            User user = UserSession.RequireTransactionUser();
+            if (userId != user.UserId)
+                throw new UnauthorizedAccessException("The transaction user does not match the signed-in account.");
+
+            const string sql = @"
+                SELECT 1 FROM dbo.Users
+                WHERE UserId = @UserId AND IsActive = 1 AND [Role] = @Role;";
+
+            using (var command = new SqlCommand(sql, transaction.Connection, transaction))
+            {
+                command.Parameters.Add("@UserId", SqlDbType.Int).Value = user.UserId;
+                command.Parameters.Add("@Role", SqlDbType.NVarChar, 30).Value = user.Role;
+                if (command.ExecuteScalar() == null)
+                    throw new UnauthorizedAccessException(
+                        "Your account permissions have changed. Sign in again to continue.");
+            }
+        }
+
         public User GetById(int userId)
         {
             using (SqlConnection connection = DatabaseConnection.GetConnection())
@@ -15,7 +38,7 @@ namespace LendingSystem.Data
                 string query = @"
                     SELECT
                         UserId,
-                        FullName,
+                        FirstName, MiddleName, LastName,
                         Username,
                         PasswordHash,
                         Role,
@@ -51,7 +74,7 @@ namespace LendingSystem.Data
                 string query = @"
                     SELECT
                         UserId,
-                        FullName,
+                        FirstName, MiddleName, LastName,
                         Username,
                         PasswordHash,
                         Role,
@@ -89,7 +112,7 @@ namespace LendingSystem.Data
                 string query = @"
                     SELECT
                         UserId,
-                        FullName,
+                        FirstName, MiddleName, LastName,
                         Username,
                         PasswordHash,
                         Role,
@@ -122,7 +145,7 @@ namespace LendingSystem.Data
                 string query = @"
                     INSERT INTO Users
                     (
-                        FullName,
+                        FirstName, MiddleName, LastName,
                         Username,
                         PasswordHash,
                         Role,
@@ -132,7 +155,7 @@ namespace LendingSystem.Data
                     OUTPUT INSERTED.UserId
                     VALUES
                     (
-                        @FullName,
+                        @FirstName, @MiddleName, @LastName,
                         @Username,
                         @PasswordHash,
                         @Role,
@@ -146,7 +169,7 @@ namespace LendingSystem.Data
 
                     connection.Open();
 
-                    return (int)command.ExecuteScalar();
+                    return AuditWriter.Account.Insert(command, "Create account");
                 }
             }
         }
@@ -180,7 +203,7 @@ namespace LendingSystem.Data
                         string insertQuery = @"
                     INSERT INTO Users
                     (
-                        FullName,
+                        FirstName, MiddleName, LastName,
                         Username,
                         PasswordHash,
                         Role,
@@ -190,7 +213,7 @@ namespace LendingSystem.Data
                     OUTPUT INSERTED.UserId
                     VALUES
                     (
-                        @FullName,
+                        @FirstName, @MiddleName, @LastName,
                         @Username,
                         @PasswordHash,
                         @Role,
@@ -205,6 +228,7 @@ namespace LendingSystem.Data
 
                             int userId = (int)command.ExecuteScalar();
 
+                            AuditWriter.Account.Record(transaction, "Create initial administrator", userId, actorId: userId);
                             transaction.Commit();
 
                             return userId;
@@ -226,9 +250,10 @@ namespace LendingSystem.Data
             {
                 string query = @"
                     UPDATE Users
-                    SET FullName = @FullName,
+                    SET FirstName = @FirstName,
+                        MiddleName = @MiddleName,
+                        LastName = @LastName,
                         Username = @Username,
-                        PasswordHash = @PasswordHash,
                         Role = @Role,
                         IsActive = @IsActive,
                         MaxApprovalAmount = @MaxApprovalAmount
@@ -236,17 +261,35 @@ namespace LendingSystem.Data
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
-                    AddParameters(command, user);
+                    AddParameters(command, user, includePassword: false);
 
                     command.Parameters.Add("@UserId", System.Data.SqlDbType.Int)
-     .Value = user.UserId;
+                        .Value = user.UserId;
 
                     connection.Open();
 
-                    return command.ExecuteNonQuery() > 0;
+                    return AuditWriter.Account.Change(command, "Update account", user.UserId) > 0;
                 }
             }
         }
+
+        public bool UpdatePassword(int userId, string passwordHash, int changedBy)
+        {
+            const string sql = "UPDATE dbo.Users SET PasswordHash = @Hash WHERE UserId = @Id;";
+            using (var connection = DatabaseConnection.GetConnection())
+            using (var command = new SqlCommand(sql, connection))
+            {
+                command.Parameters.Add("@Id", System.Data.SqlDbType.Int).Value = userId;
+                command.Parameters.Add("@Hash", System.Data.SqlDbType.NVarChar, 255).Value = passwordHash;
+                connection.Open();
+                return AuditWriter.Credential.Change(command,
+                    changedBy == userId ? "Change password" : "Reset password", userId, actorId: changedBy) == 1;
+            }
+        }
+
+        public void RecordFailedLogin() => AuditWriter.RecordAuthentication(null);
+
+        public void RecordSignOut(int userId) => AuditWriter.RecordAuthentication(userId);
 
         public bool UpdateLastLogin(int userId)
         {
@@ -260,26 +303,31 @@ namespace LendingSystem.Data
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
                     command.Parameters.Add("@UserId", System.Data.SqlDbType.Int)
-    .Value = userId;
+                        .Value = userId;
 
                     connection.Open();
 
-                    return command.ExecuteNonQuery() > 0;
+                    return AuditWriter.Authentication.Change(command, "Sign in", userId, actorId: userId) > 0;
                 }
             }
         }
 
 
-        private void AddParameters(SqlCommand command, User user)
+        private void AddParameters(SqlCommand command, User user, bool includePassword = true)
         {
-            command.Parameters.Add("@FullName", System.Data.SqlDbType.NVarChar, 150)
-                .Value = user.FullName;
+            command.Parameters.Add("@FirstName", System.Data.SqlDbType.NVarChar, 75)
+                .Value = user.FirstName;
+            command.Parameters.Add("@MiddleName", System.Data.SqlDbType.NVarChar, 75)
+                .Value = (object)user.MiddleName ?? DBNull.Value;
+            command.Parameters.Add("@LastName", System.Data.SqlDbType.NVarChar, 75)
+                .Value = user.LastName;
 
             command.Parameters.Add("@Username", System.Data.SqlDbType.NVarChar, 50)
                 .Value = user.Username;
 
-            command.Parameters.Add("@PasswordHash", System.Data.SqlDbType.NVarChar, 255)
-                .Value = user.PasswordHash;
+            if (includePassword)
+                command.Parameters.Add("@PasswordHash", System.Data.SqlDbType.NVarChar, 255)
+                    .Value = user.PasswordHash;
 
             command.Parameters.Add("@Role", System.Data.SqlDbType.NVarChar, 30)
                 .Value = user.Role;
@@ -300,7 +348,9 @@ namespace LendingSystem.Data
             return new User
             {
                 UserId = reader.GetInt32(reader.GetOrdinal("UserId")),
-                FullName = reader.GetString(reader.GetOrdinal("FullName")),
+                FirstName = reader.GetString(reader.GetOrdinal("FirstName")),
+                MiddleName = reader.IsDBNull(reader.GetOrdinal("MiddleName")) ? null : reader.GetString(reader.GetOrdinal("MiddleName")),
+                LastName = reader.GetString(reader.GetOrdinal("LastName")),
                 Username = reader.GetString(reader.GetOrdinal("Username")),
                 PasswordHash = reader.GetString(reader.GetOrdinal("PasswordHash")),
                 Role = reader.GetString(reader.GetOrdinal("Role")),
@@ -322,7 +372,7 @@ namespace LendingSystem.Data
                 string query = @"
             SELECT
                 UserId,
-                FullName,
+                FirstName, MiddleName, LastName,
                 Username,
                 PasswordHash,
                 Role,

@@ -6,6 +6,10 @@ namespace LendingSystem.Models
     public class LoanApplication
     {
         public int ApplicationId { get; set; }
+        public decimal? DeclaredMonthlyIncome { get; set; }
+        public decimal? DeclaredMonthlyExpenses { get; set; }
+        public decimal? PortalProfileIncome { get; set; }
+        public string BorrowerRevisionMessage { get; set; }
 
         public int CustomerId { get; set; }
 

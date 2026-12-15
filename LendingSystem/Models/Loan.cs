@@ -27,5 +27,8 @@ namespace LendingSystem.Models
         public DateTime? FullyPaidDate { get; set; }
         public string Remarks { get; set; }
         public int? DisbursedBy { get; set; }
+        public string ReleaseMethod { get; set; }
+        public string DisbursementReference { get; set; }
+        public string DisbursementRemarks { get; set; }
     }
 }

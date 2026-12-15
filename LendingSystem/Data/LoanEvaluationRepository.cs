@@ -1,6 +1,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Data;
 using Microsoft.Data.SqlClient;
 using LendingSystem.Interfaces;
 using LendingSystem.Models;
@@ -76,6 +77,12 @@ namespace LendingSystem.Data
                         ApplicationId,
                         CreditScore,
                         ExistingLoanCount,
+                        MonthlyIncome,
+                        MonthlyExpenses,
+                        ExistingMonthlyObligations,
+                        ProposedMonthlyPayment,
+                        RemainingMonthlyIncome,
+                        DebtToIncomeRatio,
                         EvaluationResult,
                         EvaluationRemarks,
                         EvaluatedAt,
@@ -86,6 +93,12 @@ namespace LendingSystem.Data
                         @ApplicationId,
                         @CreditScore,
                         @ExistingLoanCount,
+                        @MonthlyIncome,
+                        @MonthlyExpenses,
+                        @ExistingMonthlyObligations,
+                        @ProposedMonthlyPayment,
+                        @RemainingMonthlyIncome,
+                        @DebtToIncomeRatio,
                         @EvaluationResult,
                         @EvaluationRemarks,
                         @EvaluatedAt,
@@ -100,7 +113,7 @@ namespace LendingSystem.Data
 
                     connection.Open();
 
-                    return Convert.ToInt32(command.ExecuteScalar());
+                    return AuditWriter.Evaluation.Insert(command, "Add evaluation");
                 }
             }
         }
@@ -146,6 +159,28 @@ namespace LendingSystem.Data
                             return 0;
                         }
 
+                        string existingEvaluationQuery = @"
+                    SELECT CASE WHEN EXISTS
+                    (
+                        SELECT 1
+                        FROM LoanEvaluations
+                        WHERE ApplicationId = @ApplicationId
+                    )
+                    THEN 1 ELSE 0 END";
+
+                        using (SqlCommand command = new SqlCommand(
+                            existingEvaluationQuery, connection, transaction))
+                        {
+                            command.Parameters.AddWithValue(
+                                "@ApplicationId", evaluation.ApplicationId);
+
+                            if (Convert.ToInt32(command.ExecuteScalar()) != 0)
+                            {
+                                throw new InvalidOperationException(
+                                    "This application has already been evaluated.");
+                            }
+                        }
+
                         int evaluationId;
 
                         string insertEvaluationQuery = @"
@@ -154,6 +189,12 @@ namespace LendingSystem.Data
                         ApplicationId,
                         CreditScore,
                         ExistingLoanCount,
+                        MonthlyIncome,
+                        MonthlyExpenses,
+                        ExistingMonthlyObligations,
+                        ProposedMonthlyPayment,
+                        RemainingMonthlyIncome,
+                        DebtToIncomeRatio,
                         EvaluationResult,
                         EvaluationRemarks,
                         EvaluatedAt,
@@ -164,6 +205,12 @@ namespace LendingSystem.Data
                         @ApplicationId,
                         @CreditScore,
                         @ExistingLoanCount,
+                        @MonthlyIncome,
+                        @MonthlyExpenses,
+                        @ExistingMonthlyObligations,
+                        @ProposedMonthlyPayment,
+                        @RemainingMonthlyIncome,
+                        @DebtToIncomeRatio,
                         @EvaluationResult,
                         @EvaluationRemarks,
                         @EvaluatedAt,
@@ -251,6 +298,7 @@ namespace LendingSystem.Data
                             }
                         }
 
+                        AuditWriter.Evaluation.Record(transaction, "Evaluate application", evaluationId);
                         transaction.Commit();
 
                         return evaluationId;
@@ -274,6 +322,12 @@ namespace LendingSystem.Data
                         ApplicationId = @ApplicationId,
                         CreditScore = @CreditScore,
                         ExistingLoanCount = @ExistingLoanCount,
+                        MonthlyIncome = @MonthlyIncome,
+                        MonthlyExpenses = @MonthlyExpenses,
+                        ExistingMonthlyObligations = @ExistingMonthlyObligations,
+                        ProposedMonthlyPayment = @ProposedMonthlyPayment,
+                        RemainingMonthlyIncome = @RemainingMonthlyIncome,
+                        DebtToIncomeRatio = @DebtToIncomeRatio,
                         EvaluationResult = @EvaluationResult,
                         EvaluationRemarks = @EvaluationRemarks,
                         EvaluatedAt = @EvaluatedAt,
@@ -289,7 +343,7 @@ namespace LendingSystem.Data
 
                     connection.Open();
 
-                    return command.ExecuteNonQuery() > 0;
+                    return AuditWriter.Evaluation.Change(command, "Update evaluation", evaluation.EvaluationId) > 0;
                 }
             }
         }
@@ -305,6 +359,25 @@ namespace LendingSystem.Data
 
             command.Parameters.AddWithValue(
                 "@ExistingLoanCount", evaluation.ExistingLoanCount);
+
+            AddDecimalParameter(command, "@MonthlyIncome", evaluation.MonthlyIncome);
+            AddDecimalParameter(command, "@MonthlyExpenses", evaluation.MonthlyExpenses);
+            AddDecimalParameter(
+                command,
+                "@ExistingMonthlyObligations",
+                evaluation.ExistingMonthlyObligations);
+            AddDecimalParameter(
+                command,
+                "@ProposedMonthlyPayment",
+                evaluation.ProposedMonthlyPayment);
+            AddDecimalParameter(
+                command,
+                "@RemainingMonthlyIncome",
+                evaluation.RemainingMonthlyIncome);
+            AddDecimalParameter(
+                command,
+                "@DebtToIncomeRatio",
+                evaluation.DebtToIncomeRatio);
 
             command.Parameters.AddWithValue(
                 "@EvaluationResult", evaluation.EvaluationResult);
@@ -334,6 +407,16 @@ namespace LendingSystem.Data
 
                 ExistingLoanCount = Convert.ToInt32(reader["ExistingLoanCount"]),
 
+                MonthlyIncome = ReadNullableDecimal(reader, "MonthlyIncome"),
+                MonthlyExpenses = ReadNullableDecimal(reader, "MonthlyExpenses"),
+                ExistingMonthlyObligations = ReadNullableDecimal(
+                    reader, "ExistingMonthlyObligations"),
+                ProposedMonthlyPayment = ReadNullableDecimal(
+                    reader, "ProposedMonthlyPayment"),
+                RemainingMonthlyIncome = ReadNullableDecimal(
+                    reader, "RemainingMonthlyIncome"),
+                DebtToIncomeRatio = ReadNullableDecimal(reader, "DebtToIncomeRatio"),
+
                 EvaluationResult = Convert.ToString(reader["EvaluationResult"]),
 
                 EvaluationRemarks = reader["EvaluationRemarks"] == DBNull.Value
@@ -346,6 +429,36 @@ namespace LendingSystem.Data
                     ? (int?)null
                     : Convert.ToInt32(reader["EvaluatedBy"])
             };
+        }
+
+        private static void AddDecimalParameter(
+            SqlCommand command,
+            string name,
+            decimal? value)
+        {
+            SqlParameter parameter = command.Parameters.Add(name, SqlDbType.Decimal);
+            parameter.Precision = 18;
+            parameter.Scale = 2;
+            parameter.Value = value.HasValue ? (object)value.Value : DBNull.Value;
+        }
+
+        private static decimal? ReadNullableDecimal(
+            SqlDataReader reader,
+            string columnName)
+        {
+            int ordinal;
+            try
+            {
+                ordinal = reader.GetOrdinal(columnName);
+            }
+            catch (IndexOutOfRangeException)
+            {
+                return null;
+            }
+
+            return reader.IsDBNull(ordinal)
+                ? (decimal?)null
+                : Convert.ToDecimal(reader.GetValue(ordinal));
         }
     }
 }

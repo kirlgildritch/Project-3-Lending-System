@@ -9,14 +9,14 @@ namespace LendingSystem.Data
 {
     public class PenaltyRepository : IPenaltyRepository
     {
-        public List<int> GetActiveLoanIds(SqlConnection connection)
+        public List<int> GetPenaltyEligibleLoanIds(SqlConnection connection)
         {
             ValidateOpenConnection(connection);
 
             const string query = @"
                 SELECT LoanId
                 FROM dbo.Loans
-                WHERE LoanStatus = N'Active'
+                WHERE LoanStatus IN (N'Active', N'Overdue')
                 ORDER BY LoanId ASC;";
 
             List<int> loanIds = new List<int>();
@@ -171,7 +171,6 @@ namespace LendingSystem.Data
             return history;
         }
 
-        // These interface members are intentionally unavailable until their implementation step.
         public List<Penalty> GetByScheduleId(
             SqlConnection connection,
             SqlTransaction transaction,
@@ -224,6 +223,212 @@ namespace LendingSystem.Data
             }
 
             return penalties;
+        }
+
+        public List<Penalty> GetByLoanId(
+            SqlConnection connection,
+            SqlTransaction transaction,
+            int loanId)
+        {
+            ValidateTransaction(connection, transaction);
+            ValidatePositiveId(loanId, nameof(loanId));
+
+            const string query = @"
+                SELECT
+                    PenaltyId,
+                    LoanId,
+                    ScheduleId,
+                    PenaltyAmount,
+                    PenaltyDate,
+                    IsPaid,
+                    PaidDate,
+                    Remarks
+                FROM dbo.Penalties WITH (UPDLOCK, HOLDLOCK)
+                WHERE LoanId = @LoanId
+                ORDER BY PenaltyDate ASC, PenaltyId ASC;";
+
+            List<Penalty> penalties = new List<Penalty>();
+            using (SqlCommand command = new SqlCommand(query, connection, transaction))
+            {
+                command.Parameters.Add("@LoanId", SqlDbType.Int).Value = loanId;
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                        penalties.Add(ReadPenalty(reader));
+                }
+            }
+
+            return penalties;
+        }
+
+        public List<Payment> GetPenaltyPaymentHistoryByLoanId(
+            SqlConnection connection,
+            SqlTransaction transaction,
+            int loanId)
+        {
+            ValidateTransaction(connection, transaction);
+            ValidatePositiveId(loanId, nameof(loanId));
+
+            const string query = @"
+                SELECT PaymentId, LoanId, PaymentDate, PenaltyPaid
+                FROM dbo.Payments WITH (UPDLOCK, HOLDLOCK)
+                WHERE LoanId = @LoanId
+                  AND PenaltyPaid > 0
+                ORDER BY PaymentDate ASC, PaymentId ASC;";
+
+            List<Payment> payments = new List<Payment>();
+            using (SqlCommand command = new SqlCommand(query, connection, transaction))
+            {
+                command.Parameters.Add("@LoanId", SqlDbType.Int).Value = loanId;
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        payments.Add(new Payment
+                        {
+                            PaymentId = Convert.ToInt32(reader["PaymentId"]),
+                            LoanId = Convert.ToInt32(reader["LoanId"]),
+                            PaymentDate = Convert.ToDateTime(reader["PaymentDate"]),
+                            PenaltyPaid = Convert.ToDecimal(reader["PenaltyPaid"])
+                        });
+                    }
+                }
+            }
+
+            return payments;
+        }
+
+        public Dictionary<int, decimal> GetOutstandingBalances(DateTime asOfDate)
+        {
+            if (asOfDate == DateTime.MinValue)
+                throw new ArgumentOutOfRangeException(nameof(asOfDate));
+
+            const string query = @"
+                WITH PenaltyTotals AS
+                (
+                    SELECT
+                        LoanId,
+                        SUM(CAST(PenaltyAmount AS decimal(38, 2))) AS TotalPenalty
+                    FROM dbo.Penalties
+                    WHERE PenaltyDate <= @AsOfDate
+                    GROUP BY LoanId
+                ),
+                PaymentTotals AS
+                (
+                    SELECT
+                        LoanId,
+                        SUM(CAST(PenaltyPaid AS decimal(38, 2))) AS TotalPaid
+                    FROM dbo.Payments
+                    WHERE PaymentDate <= @AsOfDate
+                      AND PenaltyPaid > 0
+                    GROUP BY LoanId
+                )
+                SELECT
+                    penalties.LoanId,
+                    penalties.TotalPenalty - COALESCE(payments.TotalPaid, 0) AS OutstandingPenalty
+                FROM PenaltyTotals AS penalties
+                LEFT JOIN PaymentTotals AS payments
+                    ON payments.LoanId = penalties.LoanId;";
+
+            Dictionary<int, decimal> balances = new Dictionary<int, decimal>();
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                command.Parameters.Add("@AsOfDate", SqlDbType.DateTime2).Value = asOfDate;
+                connection.Open();
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        int loanId = Convert.ToInt32(reader["LoanId"]);
+                        decimal outstanding = Convert.ToDecimal(reader["OutstandingPenalty"]);
+                        if (outstanding < 0m)
+                        {
+                            throw new InvalidOperationException(
+                                "Recorded penalty payments exceed assessed penalties for Loan ID " + loanId + ".");
+                        }
+                        if (outstanding > 0m)
+                            balances.Add(loanId, outstanding);
+                    }
+                }
+            }
+
+            return balances;
+        }
+
+        public decimal GetOutstandingBalance(int loanId, DateTime asOfDate)
+        {
+            ValidatePositiveId(loanId, nameof(loanId));
+            if (asOfDate == DateTime.MinValue)
+                throw new ArgumentOutOfRangeException(nameof(asOfDate));
+
+            const string query = @"
+                SELECT
+                    COALESCE((
+                        SELECT SUM(CAST(PenaltyAmount AS decimal(38, 2)))
+                        FROM dbo.Penalties
+                        WHERE LoanId = @LoanId
+                          AND PenaltyDate <= @AsOfDate
+                    ), 0) -
+                    COALESCE((
+                        SELECT SUM(CAST(PenaltyPaid AS decimal(38, 2)))
+                        FROM dbo.Payments
+                        WHERE LoanId = @LoanId
+                          AND PaymentDate <= @AsOfDate
+                          AND PenaltyPaid > 0
+                    ), 0);";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                command.Parameters.Add("@LoanId", SqlDbType.Int).Value = loanId;
+                command.Parameters.Add("@AsOfDate", SqlDbType.DateTime2).Value = asOfDate;
+                connection.Open();
+                decimal outstanding = Convert.ToDecimal(command.ExecuteScalar());
+                if (outstanding < 0m)
+                {
+                    throw new InvalidOperationException(
+                        "Recorded penalty payments exceed assessed penalties for Loan ID " + loanId + ".");
+                }
+                return outstanding;
+            }
+        }
+
+        public int UpdateSettlementStatus(
+            SqlConnection connection,
+            SqlTransaction transaction,
+            int loanId,
+            int penaltyId,
+            bool isPaid,
+            DateTime? paidDate)
+        {
+            ValidateTransaction(connection, transaction);
+            ValidatePositiveId(loanId, nameof(loanId));
+            ValidatePositiveId(penaltyId, nameof(penaltyId));
+
+            if (isPaid != paidDate.HasValue)
+            {
+                throw new ArgumentException(
+                    "A paid penalty must have a paid date, and an unpaid penalty must not.",
+                    nameof(paidDate));
+            }
+
+            const string query = @"
+                UPDATE dbo.Penalties
+                SET IsPaid = @IsPaid,
+                    PaidDate = @PaidDate
+                WHERE LoanId = @LoanId
+                  AND PenaltyId = @PenaltyId;";
+
+            using (SqlCommand command = new SqlCommand(query, connection, transaction))
+            {
+                command.Parameters.Add("@IsPaid", SqlDbType.Bit).Value = isPaid;
+                command.Parameters.Add("@PaidDate", SqlDbType.Date).Value =
+                    paidDate.HasValue ? (object)paidDate.Value.Date : DBNull.Value;
+                command.Parameters.Add("@LoanId", SqlDbType.Int).Value = loanId;
+                command.Parameters.Add("@PenaltyId", SqlDbType.Int).Value = penaltyId;
+                return command.ExecuteNonQuery();
+            }
         }
 
         public int Insert(
@@ -296,6 +501,27 @@ namespace LendingSystem.Data
 
                 return Convert.ToInt32(command.ExecuteScalar());
             }
+        }
+
+        private static Penalty ReadPenalty(SqlDataReader reader)
+        {
+            return new Penalty
+            {
+                PenaltyId = Convert.ToInt32(reader["PenaltyId"]),
+                LoanId = Convert.ToInt32(reader["LoanId"]),
+                ScheduleId = reader["ScheduleId"] == DBNull.Value
+                    ? (int?)null
+                    : Convert.ToInt32(reader["ScheduleId"]),
+                PenaltyAmount = Convert.ToDecimal(reader["PenaltyAmount"]),
+                PenaltyDate = Convert.ToDateTime(reader["PenaltyDate"]),
+                IsPaid = Convert.ToBoolean(reader["IsPaid"]),
+                PaidDate = reader["PaidDate"] == DBNull.Value
+                    ? (DateTime?)null
+                    : Convert.ToDateTime(reader["PaidDate"]),
+                Remarks = reader["Remarks"] == DBNull.Value
+                    ? null
+                    : Convert.ToString(reader["Remarks"])
+            };
         }
 
         private static void ValidateTransaction(

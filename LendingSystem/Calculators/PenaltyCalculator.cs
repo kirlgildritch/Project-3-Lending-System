@@ -116,8 +116,11 @@ namespace LendingSystem.Calculators
                 throw new ArgumentOutOfRangeException(nameof(schedule), "Schedule and loan IDs must be positive.");
             if (schedule.LoanId != loan.LoanId)
                 throw new InvalidOperationException("The payment schedule does not belong to the supplied loan.");
-            if (!string.Equals(loan.LoanStatus, "Active", StringComparison.Ordinal))
-                throw new InvalidOperationException("Only Active loans can be assessed for penalties.");
+            if (!IsPenaltyEligible(loan.LoanStatus))
+            {
+                throw new InvalidOperationException(
+                    "Only Active or Overdue loans can be assessed for penalties.");
+            }
             if (!loan.PenaltyRate.HasValue || loan.PenaltyRate.Value < 0m)
                 throw new InvalidOperationException("The loan must have a nonnegative penalty rate.");
             if (!loan.GracePeriodDays.HasValue || loan.GracePeriodDays.Value < 0)
@@ -230,6 +233,12 @@ namespace LendingSystem.Calculators
                 throw new InvalidOperationException(
                     "Historical allocation totals do not match the schedule's recorded AmountPaid.");
             }
+        }
+
+        private static bool IsPenaltyEligible(string loanStatus)
+        {
+            return string.Equals(loanStatus, "Active", StringComparison.Ordinal) ||
+                   string.Equals(loanStatus, "Overdue", StringComparison.Ordinal);
         }
     }
 }

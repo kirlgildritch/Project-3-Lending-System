@@ -1,7 +1,8 @@
-using System.Collections.Generic;
-using Microsoft.Data.SqlClient;
 using LendingSystem.Calculators;
 using LendingSystem.Models;
+using Microsoft.Data.SqlClient;
+using System;
+using System.Collections.Generic;
 
 namespace LendingSystem.Interfaces
 {
@@ -26,8 +27,11 @@ namespace LendingSystem.Interfaces
         void DisburseLoan(
             int loanId,
             int disbursedBy,
+            string releaseMethod,
             Loan expectedLoanSnapshot,
-            LoanFinancialCalculator.CalculationResult calculation);
+            LoanFinancialCalculator.CalculationResult calculation,
+            string transactionReference = null,
+            string disbursementRemarks = null);
         Loan GetById(int loanId);
         Loan GetByIdForUpdate(
             SqlConnection connection,
@@ -37,9 +41,25 @@ namespace LendingSystem.Interfaces
             SqlConnection connection,
             SqlTransaction transaction,
             int loanId,
-            decimal paymentAmount);
+            decimal scheduledPaymentAmount,
+            decimal outstandingPenaltyBalance);
         Loan GetByApplicationId(int applicationId);
         List<Loan> GetPendingLoans();
         List<Loan> GetAll();
+
+        List<Loan> GetByCustomerId(int customerId);
+        int GetActiveLoanCount();
+        List<Loan> GetDisbursedLoans();
+        DateTime GetDatabaseCurrentDateTime();
+        int GetOverdueLoanCount();
+        List<OverdueLoanRecord> GetOverdueLoanPreview();
+        decimal GetTotalDisbursedAmount();
+        Dictionary<DateTime, decimal> GetMonthlyDisbursementTotals(
+            DateTime startDate,
+            DateTime endDateExclusive);
+        LoanPortfolioStatusSummary GetPortfolioStatusSummary();
+        decimal GetOutstandingPrincipal();
+        int GetPendingLoanCount();
+        int GetPaymentsDueTodayLoanCount();
     }
 }

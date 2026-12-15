@@ -15,6 +15,12 @@ namespace LendingSystem.Interfaces
 
         bool Update(User user);
 
+        bool UpdatePassword(int userId, string passwordHash, int changedBy);
+
+        void RecordFailedLogin();
+
+        void RecordSignOut(int userId);
+
         bool UpdateLastLogin(int userId);
 
         List<User> GetActiveApprovers();

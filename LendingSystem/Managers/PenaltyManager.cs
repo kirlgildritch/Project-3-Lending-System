@@ -48,8 +48,9 @@ namespace LendingSystem.Managers
                 throw new InvalidOperationException(
                     "The payment schedule must have a positive ID and belong to the supplied loan.");
             }
-            if (!string.Equals(loan.LoanStatus, "Active", StringComparison.Ordinal))
-                throw new InvalidOperationException("Only Active loans are eligible for penalty assessments.");
+            if (!IsPenaltyEligible(loan.LoanStatus))
+                throw new InvalidOperationException(
+                    "Only Active or Overdue loans are eligible for penalty assessments.");
             if (!loan.PenaltyRate.HasValue || loan.PenaltyRate.Value < 0m)
                 throw new InvalidOperationException("The loan must have a nonnegative penalty rate.");
             if (!loan.GracePeriodDays.HasValue || loan.GracePeriodDays.Value < 0)
@@ -93,6 +94,12 @@ namespace LendingSystem.Managers
             }
 
             return newAssessments.AsReadOnly();
+        }
+
+        private static bool IsPenaltyEligible(string loanStatus)
+        {
+            return string.Equals(loanStatus, "Active", StringComparison.Ordinal) ||
+                   string.Equals(loanStatus, "Overdue", StringComparison.Ordinal);
         }
     }
 }

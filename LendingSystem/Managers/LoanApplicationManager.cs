@@ -1,6 +1,7 @@
 
 using LendingSystem.Interfaces;
 using LendingSystem.Models;
+using LendingSystem.Security;
 using System;
 using System.Collections.Generic;
 namespace LendingSystem.Managers
@@ -111,6 +112,58 @@ namespace LendingSystem.Managers
 
         public List<LoanApplication> GetByStatus(string status)
         {
+            ValidateStatus(status);
+
+            return _loanApplicationRepository.GetByStatus(status);
+        }
+
+        public int GetCountByStatus(string status)
+        {
+            ValidateStatus(status);
+
+            return _loanApplicationRepository.GetCountByStatus(status);
+        }
+
+        public List<LoanApprovalQueueItem> GetApprovalQueue()
+        {
+            return _loanApplicationRepository.GetApprovalQueue();
+        }
+
+        public int GetApprovedCountOn(DateTime date)
+        {
+            return _loanApplicationRepository.GetApprovedCountOn(date.Date);
+        }
+
+        public void RequestRevision(int applicationId, string remarks)
+        {
+            User user = UserSession.CurrentUser;
+            if (!UserSession.IsAuthenticated || user == null || !user.IsActive ||
+                (user.Role != "Admin" && user.Role != "Loan Officer"))
+            {
+                throw new UnauthorizedAccessException(
+                    "Only an active Admin or Loan Officer can request borrower revisions.");
+            }
+
+            if (applicationId <= 0)
+                throw new ArgumentException("Invalid application ID.");
+
+            remarks = (remarks ?? string.Empty).Trim();
+            if (remarks.Length == 0 || remarks.Length > 500)
+            {
+                throw new ArgumentException(
+                    "Provide revision instructions of up to 500 characters.");
+            }
+
+            if (!_loanApplicationRepository.RequestRevision(
+                applicationId, user.UserId, remarks))
+            {
+                throw new InvalidOperationException(
+                    "This application can no longer be returned for revision. It may already have been evaluated or approved.");
+            }
+        }
+
+        private static void ValidateStatus(string status)
+        {
             if (string.IsNullOrWhiteSpace(status))
             {
                 throw new ArgumentException("Application status is required.");
@@ -120,6 +173,7 @@ namespace LendingSystem.Managers
             {
                 "Pending",
                 "Under Review",
+                "Needs Revision",
                 "Approved",
                 "Rejected",
                 "Cancelled",
@@ -141,11 +195,9 @@ namespace LendingSystem.Managers
             {
                 throw new ArgumentException("Invalid application status.");
             }
-
-            return _loanApplicationRepository.GetByStatus(status);
         }
 
-        private void ValidateApplication(LoanApplication application)
+        internal static void ValidateApplication(LoanApplication application)
         {
             if (application == null)
             {
