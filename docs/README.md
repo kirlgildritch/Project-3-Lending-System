@@ -1,4 +1,10 @@
-# Lending System — Project Documentation
+<div align="center">
+  <img src="assets/sprout-readme.png" alt="Lending System logo" width="88" />
+  <h1>Lending System</h1>
+  <p><strong>Project Documentation</strong></p>
+</div>
+
+---
 
 ## Project overview
 
