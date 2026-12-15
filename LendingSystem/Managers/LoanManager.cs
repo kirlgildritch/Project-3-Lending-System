@@ -1,10 +1,11 @@
-using System;
-using System.Collections.Generic;
-using LendingSystem.Data;
 using LendingSystem.Calculators;
+using LendingSystem.Data;
 using LendingSystem.Interfaces;
 using LendingSystem.Models;
 using LendingSystem.Security;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace LendingSystem.Managers
 {
@@ -72,10 +73,84 @@ namespace LendingSystem.Managers
             return _loanRepository.GetPendingLoans();
         }
 
+        public Loan GetById(int loanId)
+        {
+            if (loanId <= 0)
+            {
+                throw new ArgumentException("Invalid loan ID.", nameof(loanId));
+            }
+
+            return _loanRepository.GetById(loanId);
+        }
+
+        public List<Loan> GetDisbursedLoans()
+        {
+            return _loanRepository.GetDisbursedLoans();
+        }
+
+        public DateTime GetDatabaseCurrentDateTime()
+        {
+            return _loanRepository.GetDatabaseCurrentDateTime();
+        }
+
         public List<Loan> GetActiveLoans()
         {
             return _loanRepository.GetAll().FindAll(
                 loan => loan != null && loan.LoanStatus == "Active");
+        }
+
+        public List<Loan> GetAllLoans()
+        {
+            return _loanRepository.GetAll();
+        }
+
+        public int GetActiveLoanCount()
+        {
+            return _loanRepository.GetActiveLoanCount();
+        }
+
+        public int GetOverdueLoanCount()
+        {
+            return _loanRepository.GetOverdueLoanCount();
+        }
+
+        public List<OverdueLoanRecord> GetOverdueLoanPreview()
+        {
+            return _loanRepository.GetOverdueLoanPreview();
+        }
+
+        public decimal GetTotalDisbursedAmount()
+        {
+            return _loanRepository.GetTotalDisbursedAmount();
+        }
+
+        public Dictionary<DateTime, decimal> GetMonthlyDisbursementTotals(
+            DateTime startDate,
+            DateTime endDateExclusive)
+        {
+            return _loanRepository.GetMonthlyDisbursementTotals(
+                startDate,
+                endDateExclusive);
+        }
+
+        public LoanPortfolioStatusSummary GetPortfolioStatusSummary()
+        {
+            return _loanRepository.GetPortfolioStatusSummary();
+        }
+
+        public decimal GetOutstandingPrincipal()
+        {
+            return _loanRepository.GetOutstandingPrincipal();
+        }
+
+        public int GetPendingLoanCount()
+        {
+            return _loanRepository.GetPendingLoanCount();
+        }
+
+        public int GetPaymentsDueTodayLoanCount()
+        {
+            return _loanRepository.GetPaymentsDueTodayLoanCount();
         }
 
         public Loan CreateLoanFromApprovedApplication(int applicationId)
@@ -173,24 +248,17 @@ namespace LendingSystem.Managers
             return _loanRepository.GetById(loanId);
         }
 
-        public void DisburseLoan(int loanId)
+        public void DisburseLoan(int loanId, string releaseMethod,
+            string transactionReference = null, string disbursementRemarks = null)
         {
             if (loanId <= 0)
                 throw new ArgumentException("Invalid loan ID.", nameof(loanId));
 
-            if (!UserSession.IsAuthenticated ||
-                UserSession.CurrentUser == null ||
-                (UserSession.CurrentUser.Role != "Admin" &&
-                 UserSession.CurrentUser.Role != "Loan Officer"))
-            {
-                throw new UnauthorizedAccessException(
-                    "Only an authenticated Admin or Loan Officer can disburse a loan.");
-            }
-
-            int disbursedBy = UserSession.CurrentUser.UserId;
-            if (disbursedBy <= 0)
-                throw new InvalidOperationException(
-                    "The authenticated user does not have a valid user ID.");
+            int disbursedBy = UserSession.RequireTransactionUser().UserId;
+            transactionReference = NormalizeReleaseText(transactionReference, 100, "Transaction reference");
+            disbursementRemarks = NormalizeReleaseText(disbursementRemarks, 500, "Disbursement remarks");
+            if (!IsSupportedReleaseMethod(releaseMethod))
+                throw new ArgumentException("Select a valid loan release method.", nameof(releaseMethod));
 
             Loan loan = _loanRepository.GetById(loanId);
             if (loan == null)
@@ -233,8 +301,29 @@ namespace LendingSystem.Managers
             _loanRepository.DisburseLoan(
                 loanId,
                 disbursedBy,
+                releaseMethod,
                 loan,
-                calculation);
+                calculation,
+                transactionReference,
+                disbursementRemarks);
+        }
+
+        private static string NormalizeReleaseText(string value, int maxLength, string label)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+
+            value = value.Trim();
+            if (value.Length > maxLength)
+                throw new ArgumentException($"{label} must be {maxLength} characters or fewer.");
+
+            return value;
+        }
+
+        private static bool IsSupportedReleaseMethod(string releaseMethod)
+        {
+            return string.Equals(releaseMethod, "Cash", StringComparison.Ordinal) ||
+                   string.Equals(releaseMethod, "Bank transfer", StringComparison.Ordinal);
         }
 
         private void ValidateProductTerms(LoanProduct product)
@@ -258,5 +347,34 @@ namespace LendingSystem.Managers
                 throw new InvalidOperationException("The loan product has an invalid interest method.");
             }
         }
+
+        public List<Loan> GetLoansByCustomerId(int customerId)
+        {
+            if (customerId <= 0)
+                throw new ArgumentException("Invalid customer ID.");
+
+            if (_customerManager.GetCustomerById(customerId) == null)
+                throw new InvalidOperationException("Customer does not exist.");
+
+            return _loanRepository.GetByCustomerId(customerId);
+        }
+
+        public decimal GetMonthlyObligations(int customerId)
+        {
+            return GetLoansByCustomerId(customerId)
+                .FindAll(IsOutstandingScheduledLoan)
+                .Sum(loan => loan.MonthlyAmortization);
+        }
+
+        private static bool IsOutstandingScheduledLoan(Loan loan)
+        {
+            return loan != null &&
+                loan.DisbursementDate.HasValue &&
+                loan.OutstandingBalance > 0m &&
+                (string.Equals(loan.LoanStatus, "Active", StringComparison.Ordinal) ||
+                 string.Equals(loan.LoanStatus, "Overdue", StringComparison.Ordinal) ||
+                 string.Equals(loan.LoanStatus, "Defaulted", StringComparison.Ordinal));
+        }
+
     }
 }

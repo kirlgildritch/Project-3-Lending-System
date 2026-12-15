@@ -9,13 +9,23 @@ namespace LendingSystem.Interfaces
 {
     public interface ICustomerRepository
     {
+        int GetTotalCustomerCount();
+
         List<Customer> GetAll();
 
         Customer GetById(int customerId);
 
         void Add(Customer customer);
 
+        void AddFromPortalAccount(Customer customer, int borrowerAccountId);
+
         void Update(Customer customer);
+
+        void UpdatePersonalInformation(Customer customer);
+
+        void UpdateEmploymentInformation(Customer customer);
+
+        void UpdatePortalProfileFields(Customer customer, System.Collections.Generic.ICollection<CustomerPortalField> fields);
 
         void Deactivate(int customerId);
 
@@ -26,6 +36,11 @@ namespace LendingSystem.Interfaces
         bool ContactNumberExists(string contactNumber);
 
         bool ContactNumberExists(string contactNumber, int excludeCustomerId);
+
+        bool IdentificationExists(
+            string identificationType,
+            string normalizedIdentificationNumber,
+            int? excludeCustomerId);
 
         List<Customer> GetByStatus(bool isActive);
 

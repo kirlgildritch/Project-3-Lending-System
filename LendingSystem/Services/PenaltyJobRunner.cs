@@ -76,7 +76,7 @@ namespace LendingSystem.Services
                     using (SqlConnection candidateConnection = DatabaseConnection.GetConnection())
                     {
                         candidateConnection.Open();
-                        loanIds = _penaltyRepository.GetActiveLoanIds(candidateConnection);
+                        loanIds = _penaltyRepository.GetPenaltyEligibleLoanIds(candidateConnection);
                     }
 
                     totals.CandidateLoans = loanIds.Count;
@@ -182,15 +182,16 @@ namespace LendingSystem.Services
                         Loan loan = _loanRepository.GetByIdForUpdate(
                             connection, transaction, loanId);
 
-                        if (loan == null ||
-                            !string.Equals(loan.LoanStatus, "Active", StringComparison.Ordinal))
+                        if (loan == null || !IsPenaltyEligible(loan.LoanStatus))
                         {
                             transaction.Commit();
                             transactionCompleted = true;
                             totals.LoansSkipped++;
                             loanSkipped = true;
                             Log(() => _logger.LogLoanSkipped(
-                                loanId, loan == null ? "Loan no longer exists." : "Loan is no longer Active."));
+                                loanId, loan == null
+                                    ? "Loan no longer exists."
+                                    : "Loan is no longer eligible for penalty assessment."));
                             return createdAssessments;
                         }
 
@@ -314,6 +315,12 @@ namespace LendingSystem.Services
                     }
                 }
             }
+        }
+
+        private static bool IsPenaltyEligible(string loanStatus)
+        {
+            return string.Equals(loanStatus, "Active", StringComparison.Ordinal) ||
+                   string.Equals(loanStatus, "Overdue", StringComparison.Ordinal);
         }
 
         private void Log(Action logAction)

@@ -1,12 +1,13 @@
 using System.Collections.Generic;
 using Microsoft.Data.SqlClient;
 using LendingSystem.Models;
+using System;
 
 namespace LendingSystem.Interfaces
 {
     public interface IPenaltyRepository
     {
-        List<int> GetActiveLoanIds(SqlConnection connection);
+        List<int> GetPenaltyEligibleLoanIds(SqlConnection connection);
 
         List<int> GetEligibleActiveLoanIds(SqlConnection connection);
 
@@ -24,6 +25,28 @@ namespace LendingSystem.Interfaces
             SqlConnection connection,
             SqlTransaction transaction,
             int scheduleId);
+
+        List<Penalty> GetByLoanId(
+            SqlConnection connection,
+            SqlTransaction transaction,
+            int loanId);
+
+        List<Payment> GetPenaltyPaymentHistoryByLoanId(
+            SqlConnection connection,
+            SqlTransaction transaction,
+            int loanId);
+
+        Dictionary<int, decimal> GetOutstandingBalances(DateTime asOfDate);
+
+        decimal GetOutstandingBalance(int loanId, DateTime asOfDate);
+
+        int UpdateSettlementStatus(
+            SqlConnection connection,
+            SqlTransaction transaction,
+            int loanId,
+            int penaltyId,
+            bool isPaid,
+            DateTime? paidDate);
 
         int Insert(
             SqlConnection connection,

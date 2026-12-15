@@ -12,6 +12,18 @@ namespace LendingSystem.Models
 
         public int ExistingLoanCount { get; set; }
 
+        public decimal? MonthlyIncome { get; set; }
+
+        public decimal? MonthlyExpenses { get; set; }
+
+        public decimal? ExistingMonthlyObligations { get; set; }
+
+        public decimal? ProposedMonthlyPayment { get; set; }
+
+        public decimal? RemainingMonthlyIncome { get; set; }
+
+        public decimal? DebtToIncomeRatio { get; set; }
+
         public string EvaluationResult { get; set; }
 
         public string EvaluationRemarks { get; set; }

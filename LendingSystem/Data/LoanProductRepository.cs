@@ -145,6 +145,7 @@ namespace LendingSystem.Data
                         MaximumAmount,
                         GracePeriodDays,
                         PenaltyRate,
+                        IsActive,
                         RequiresCollateral,
                         CollateralDescription
                     )
@@ -159,9 +160,12 @@ namespace LendingSystem.Data
                         @MaximumAmount,
                         @GracePeriodDays,
                         @PenaltyRate,
+                        @IsActive,
                         @RequiresCollateral,
                         @CollateralDescription
-                    )";
+                    );
+                    SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
@@ -192,6 +196,9 @@ namespace LendingSystem.Data
                     command.Parameters["@PenaltyRate"].Precision = 9;
                     command.Parameters["@PenaltyRate"].Scale = 4;
 
+                    command.Parameters.Add("@IsActive", SqlDbType.Bit)
+    .Value = loanProduct.IsActive;
+
                     command.Parameters.Add("@RequiresCollateral", SqlDbType.Bit).Value = loanProduct.RequiresCollateral;
 
                     command.Parameters.Add("@CollateralDescription", SqlDbType.NVarChar, 255).Value =
@@ -200,7 +207,9 @@ namespace LendingSystem.Data
                             : loanProduct.CollateralDescription;
 
                     connection.Open();
-                    command.ExecuteNonQuery();
+
+                    loanProduct.LoanProductId =
+                        AuditWriter.Product.Insert(command, "Create product");
                 }
             }
         }
@@ -264,7 +273,7 @@ namespace LendingSystem.Data
                             : loanProduct.CollateralDescription;
 
                     connection.Open();
-                    command.ExecuteNonQuery();
+                    AuditWriter.Product.Change(command, "Update product", loanProduct.LoanProductId);
                 }
             }
         }
@@ -284,7 +293,7 @@ namespace LendingSystem.Data
                     command.Parameters.Add("@LoanProductId", SqlDbType.Int).Value = loanProductId;
 
                     connection.Open();
-                    command.ExecuteNonQuery();
+                    AuditWriter.Product.Change(command, "Deactivate product", loanProductId);
                 }
             }
         }
@@ -303,7 +312,7 @@ namespace LendingSystem.Data
                     command.Parameters.Add("@LoanProductId", SqlDbType.Int).Value = loanProductId;
 
                     connection.Open();
-                    command.ExecuteNonQuery();
+                    AuditWriter.Product.Change(command, "Activate product", loanProductId);
                 }
             }
         }
@@ -568,6 +577,7 @@ namespace LendingSystem.Data
                 string query = @"
             INSERT INTO LoanProductTerms
                 (LoanProductId, TermMonths)
+            OUTPUT INSERTED.LoanProductTermId
             VALUES
                 (@LoanProductId, @TermMonths)";
 
@@ -577,7 +587,7 @@ namespace LendingSystem.Data
                     command.Parameters.Add("@TermMonths", SqlDbType.Int).Value = term.TermMonths;
 
                     connection.Open();
-                    command.ExecuteNonQuery();
+                    AuditWriter.Term.Insert(command, "Add term");
                 }
             }
         }
@@ -596,26 +606,36 @@ namespace LendingSystem.Data
                     command.Parameters.Add("@LoanProductTermId", SqlDbType.Int).Value = term.LoanProductTermId;
 
                     connection.Open();
-                    command.ExecuteNonQuery();
+                    AuditWriter.Term.Change(command, "Update term", term.LoanProductTermId);
                 }
             }
         }
 
         public void DeleteTerm(int loanProductTermId)
         {
-            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            try
             {
-                string query = @"
-            DELETE FROM LoanProductTerms
-            WHERE LoanProductTermId = @LoanProductTermId";
-
-                using (SqlCommand command = new SqlCommand(query, connection))
+                using (SqlConnection connection = DatabaseConnection.GetConnection())
                 {
-                    command.Parameters.Add("@LoanProductTermId", SqlDbType.Int).Value = loanProductTermId;
+                    string query = @"
+                DELETE FROM LoanProductTerms
+                WHERE LoanProductTermId = @LoanProductTermId";
 
-                    connection.Open();
-                    command.ExecuteNonQuery();
+                    using (SqlCommand command = new SqlCommand(query, connection))
+                    {
+                        command.Parameters.Add("@LoanProductTermId", SqlDbType.Int)
+                            .Value = loanProductTermId;
+
+                        connection.Open();
+                        AuditWriter.Term.Change(command, "Delete term", loanProductTermId);
+                    }
                 }
+            }
+            catch (SqlException ex) when (ex.Number == 547)
+            {
+                throw new InvalidOperationException(
+                    "This loan term cannot be deleted because it is already in use.",
+                    ex);
             }
         }
 

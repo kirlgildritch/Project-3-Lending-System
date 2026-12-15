@@ -10,6 +10,8 @@
     <RootNamespace>LendingSystem</RootNamespace>
     <AssemblyName>LendingSystem</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <ApplicationIcon>Resources\sprout_window.ico</ApplicationIcon>
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
@@ -43,8 +45,8 @@
     <Reference Include="Krypton.Toolkit, Version=110.26.11.334, Culture=neutral, PublicKeyToken=a87e673e9ecb6e8e, processorArchitecture=MSIL">
       <HintPath>..\packages\Krypton.Toolkit.110.26.11.334\lib\net48\Krypton.Toolkit.dll</HintPath>
     </Reference>
-    <Reference Include="Microsoft.Bcl.AsyncInterfaces, Version=10.0.0.3, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\Microsoft.Bcl.AsyncInterfaces.10.0.3\lib\net462\Microsoft.Bcl.AsyncInterfaces.dll</HintPath>
+    <Reference Include="Microsoft.Bcl.AsyncInterfaces, Version=10.0.0.16, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Bcl.AsyncInterfaces.10.0.16\lib\net462\Microsoft.Bcl.AsyncInterfaces.dll</HintPath>
     </Reference>
     <Reference Include="Microsoft.Bcl.Cryptography, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>..\packages\Microsoft.Bcl.Cryptography.8.0.0\lib\net462\Microsoft.Bcl.Cryptography.dll</HintPath>
@@ -100,7 +102,9 @@
     <Reference Include="Microsoft.IdentityModel.Tokens, Version=8.16.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
       <HintPath>..\packages\Microsoft.IdentityModel.Tokens.8.16.0\lib\net472\Microsoft.IdentityModel.Tokens.dll</HintPath>
     </Reference>
-    <Reference Include="System" />
+    <Reference Include="System">
+      <HintPath>..\..\..\..\..\..\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8\System.dll</HintPath>
+    </Reference>
     <Reference Include="System.Buffers, Version=4.0.5.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>..\packages\System.Buffers.4.6.1\lib\net462\System.Buffers.dll</HintPath>
     </Reference>
@@ -108,6 +112,7 @@
       <HintPath>..\packages\System.Collections.Immutable.9.0.10\lib\net462\System.Collections.Immutable.dll</HintPath>
     </Reference>
     <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
     <Reference Include="System.Data.Common, Version=4.1.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
       <HintPath>..\packages\System.Data.Common.4.3.0\lib\net451\System.Data.Common.dll</HintPath>
@@ -124,8 +129,8 @@
     <Reference Include="System.IdentityModel.Tokens.Jwt, Version=8.16.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
       <HintPath>..\packages\System.IdentityModel.Tokens.Jwt.8.16.0\lib\net472\System.IdentityModel.Tokens.Jwt.dll</HintPath>
     </Reference>
-    <Reference Include="System.IO.Pipelines, Version=10.0.0.3, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.IO.Pipelines.10.0.3\lib\net462\System.IO.Pipelines.dll</HintPath>
+    <Reference Include="System.IO.Pipelines, Version=10.0.0.16, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.IO.Pipelines.10.0.16\lib\net462\System.IO.Pipelines.dll</HintPath>
     </Reference>
     <Reference Include="System.Memory, Version=4.0.5.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>..\packages\System.Memory.4.6.3\lib\net462\System.Memory.dll</HintPath>
@@ -152,11 +157,11 @@
     <Reference Include="System.Security.Cryptography.Pkcs, Version=8.0.0.2, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
       <HintPath>..\packages\System.Security.Cryptography.Pkcs.8.0.2\lib\net462\System.Security.Cryptography.Pkcs.dll</HintPath>
     </Reference>
-    <Reference Include="System.Text.Encodings.Web, Version=10.0.0.3, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Text.Encodings.Web.10.0.3\lib\net462\System.Text.Encodings.Web.dll</HintPath>
+    <Reference Include="System.Text.Encodings.Web, Version=10.0.0.16, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Text.Encodings.Web.10.0.16\lib\net462\System.Text.Encodings.Web.dll</HintPath>
     </Reference>
-    <Reference Include="System.Text.Json, Version=10.0.0.3, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>..\packages\System.Text.Json.10.0.3\lib\net462\System.Text.Json.dll</HintPath>
+    <Reference Include="System.Text.Json, Version=10.0.0.16, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Text.Json.10.0.16\lib\net462\System.Text.Json.dll</HintPath>
     </Reference>
     <Reference Include="System.Threading.Channels, Version=10.0.0.3, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>..\packages\System.Threading.Channels.10.0.3\lib\net462\System.Threading.Channels.dll</HintPath>
@@ -168,6 +173,7 @@
       <HintPath>..\packages\System.Threading.Tasks.Extensions.4.6.3\lib\net462\System.Threading.Tasks.Extensions.dll</HintPath>
     </Reference>
     <Reference Include="System.ValueTuple" />
+    <Reference Include="System.Windows.Forms.DataVisualization" />
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
     <Reference Include="Microsoft.CSharp" />
@@ -179,8 +185,10 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Calculators\RepaymentCapacityCalculator.cs" />
     <Compile Include="Calculators\LoanFinancialCalculator.cs" />
     <Compile Include="Calculators\PaymentAllocationCalculator.cs" />
+    <Compile Include="Calculators\PenaltyPaymentCalculator.cs" />
     <Compile Include="Calculators\PaymentScheduleCalculator.cs" />
     <Compile Include="Calculators\CreditHistoryLengthCalculator.cs" />
     <Compile Include="Calculators\CreditScoreCalculator.cs" />
@@ -189,156 +197,466 @@
     <Compile Include="Calculators\LoanEvaluator.cs" />
     <Compile Include="Calculators\PaymentHistoryCalculator.cs" />
     <Compile Include="Calculators\PenaltyCalculator.cs" />
+    <Compile Include="Controls\SmoothScrollPanel.cs" />
     <Compile Include="Exceptions\NotAssessedException.cs" />
-    <Compile Include="Services\PenaltyJobLogger.cs" />
-    <Compile Include="Services\PenaltyJobRunner.cs" />
-    <Compile Include="Forms\CustomerForm.cs">
+    <Compile Include="Forms\Administration\AuditLogDetailsForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\CustomerForm.Designer.cs">
-      <DependentUpon>CustomerForm.cs</DependentUpon>
+    <Compile Include="Forms\Administration\AuditLogDetailsForm.Designer.cs">
+      <DependentUpon>AuditLogDetailsForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\CustomerDetailsForm.cs">
+    <Compile Include="Forms\Administration\AuditLogForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\CustomerDetailsForm.Designer.cs">
-      <DependentUpon>CustomerDetailsForm.cs</DependentUpon>
+    <Compile Include="Forms\Administration\AuditLogForm.Designer.cs">
+      <DependentUpon>AuditLogForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\InitialAdminSetupForm.cs">
+    <Compile Include="Forms\Administration\CreateUserForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\InitialAdminSetupForm.Designer.cs">
-      <DependentUpon>InitialAdminSetupForm.cs</DependentUpon>
+    <Compile Include="Forms\Administration\CreateUserForm.Designer.cs">
+      <DependentUpon>CreateUserForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\LoanApplicationDocumentForm.cs">
+    <Compile Include="Forms\Administration\NewUserForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\LoanApplicationDocumentForm.Designer.cs">
-      <DependentUpon>LoanApplicationDocumentForm.cs</DependentUpon>
+    <Compile Include="Forms\Administration\NewUserForm.Designer.cs">
+      <DependentUpon>NewUserForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\LoanApplicationForm.cs">
+    <Compile Include="Forms\Administration\ManageUserForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\LoanApplicationForm.Designer.cs">
-      <DependentUpon>LoanApplicationForm.cs</DependentUpon>
+    <Compile Include="Forms\Administration\ManageUserForm.Designer.cs">
+      <DependentUpon>ManageUserForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\LoanDisbursementForm.cs">
+    <Compile Include="Forms\Administration\ChangePasswordForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\LoanDisbursementForm.Designer.cs">
-      <DependentUpon>LoanDisbursementForm.cs</DependentUpon>
+    <Compile Include="Forms\Administration\ChangePasswordForm.Designer.cs">
+      <DependentUpon>ChangePasswordForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\PaymentProcessingForm.cs">
+    <Compile Include="Forms\Administration\ResetPasswordForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\PaymentProcessingForm.Designer.cs">
-      <DependentUpon>PaymentProcessingForm.cs</DependentUpon>
+    <Compile Include="Forms\Administration\ResetPasswordForm.Designer.cs">
+      <DependentUpon>ResetPasswordForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\LoanApprovalForm.cs">
+    <Compile Include="Forms\Administration\UserFormSupport.cs" />
+    <Compile Include="Forms\Authentication\LoginForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\LoanApprovalForm.Designer.cs">
-      <DependentUpon>LoanApprovalForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\LoanProductDocumentForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\LoanProductDocumentForm.Designer.cs">
-      <DependentUpon>LoanProductDocumentForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\LoanProductForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\LoanProductForm.Designer.cs">
-      <DependentUpon>LoanProductForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\LoanProductTermForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\LoanProductTermForm.Designer.cs">
-      <DependentUpon>LoanProductTermForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\LoginForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\LoginForm.Designer.cs">
+    <Compile Include="Forms\Authentication\LoginForm.Designer.cs">
       <DependentUpon>LoginForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\MainForm.cs">
+    <Compile Include="Forms\Authentication\InitialAdminSetupForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\MainForm.Designer.cs">
-      <DependentUpon>MainForm.cs</DependentUpon>
+    <Compile Include="Forms\Authentication\InitialAdminSetupForm.Designer.cs">
+      <DependentUpon>InitialAdminSetupForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\UserForm.cs">
+    <Compile Include="Forms\Base\BufferedForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\UserForm.Designer.cs">
-      <DependentUpon>UserForm.cs</DependentUpon>
+    <Compile Include="Forms\Base\AppForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Cashier\CashierDailyReportForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Cashier\CashierDailyReportForm.Designer.cs">
+      <DependentUpon>CashierDailyReportForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Cashier\CashierDailyReportPrintDocument.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Forms\Cashier\CashierDailyReportTransactionsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Cashier\CashierDailyReportTransactionsForm.Designer.cs">
+      <DependentUpon>CashierDailyReportTransactionsForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Cashier\CashierDashboardForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Cashier\CashierDashboardForm.Designer.cs">
+      <DependentUpon>CashierDashboardForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Cashier\CashierTransactionForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Cashier\CashierTransactionForm.Designer.cs">
+      <DependentUpon>CashierTransactionForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Customers\CustomerLoanDetailsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Customers\CustomerLoanDetailsForm.Designer.cs">
+      <DependentUpon>CustomerLoanDetailsForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Customers\ManageCustomerForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Customers\ManageCustomerForm.Designer.cs">
+      <DependentUpon>ManageCustomerForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Customers\LinkBorrowerPortalAccountForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Customers\LinkBorrowerPortalAccountForm.Designer.cs">
+      <DependentUpon>LinkBorrowerPortalAccountForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Customers\ImportBorrowerPortalAccountForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Customers\ImportBorrowerPortalAccountForm.Designer.cs">
+      <DependentUpon>ImportBorrowerPortalAccountForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Customers\PortalProfileComparisonForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Customers\PortalProfileComparisonForm.Designer.cs">
+      <DependentUpon>PortalProfileComparisonForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Customers\InviteBorrowerPortalAccountForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Customers\InviteBorrowerPortalAccountForm.Designer.cs">
+      <DependentUpon>InviteBorrowerPortalAccountForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Customers\NewCustomerDetailsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Customers\NewCustomerDetailsForm.Designer.cs">
+      <DependentUpon>NewCustomerDetailsForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Customers\NewCustomerForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Customers\NewCustomerForm.Designer.cs">
+      <DependentUpon>NewCustomerForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Customers\Views\EmploymentIncomeView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\Customers\Views\EmploymentIncomeView.Designer.cs">
+      <DependentUpon>EmploymentIncomeView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Customers\Views\LoanHistoryView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\Customers\Views\LoanHistoryView.Designer.cs">
+      <DependentUpon>LoanHistoryView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Customers\Views\PersonalInformationView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\Customers\Views\PersonalInformationView.Designer.cs">
+      <DependentUpon>PersonalInformationView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Dashboard\DashboardForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Dashboard\DashboardForm.Designer.cs">
+      <DependentUpon>DashboardForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\ConditionalApprovalForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\ConditionalApprovalForm.Designer.cs">
+      <DependentUpon>ConditionalApprovalForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanProducts\LoanProductDetailsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanProducts\LoanProductDetailsForm.Designer.cs">
+      <DependentUpon>LoanProductDetailsForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanProducts\Views\LoanTermsView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanProducts\Views\LoanTermsView.Designer.cs">
+      <DependentUpon>LoanTermsView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanProducts\Views\ProductDetailsView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanProducts\Views\ProductDetailsView.Designer.cs">
+      <DependentUpon>ProductDetailsView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanProducts\NewLoanProductForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanProducts\NewLoanProductForm.Designer.cs">
+      <DependentUpon>NewLoanProductForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanProducts\Views\ProductDocumentsView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanProducts\Views\ProductDocumentsView.Designer.cs">
+      <DependentUpon>ProductDocumentsView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Shell\NewMainForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Shell\NewMainForm.Designer.cs">
+      <DependentUpon>NewMainForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Properties\Resources.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+    <Compile Include="Services\PenaltyJobLogger.cs" />
+    <Compile Include="Services\PenaltyJobRunner.cs" />
+    <Compile Include="Forms\LoanApplications\LoanApplicationForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\LoanApplicationForm.Designer.cs">
+      <DependentUpon>LoanApplicationForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\LoanApplicationDetailsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\LoanApplicationDetailsForm.Designer.cs">
+      <DependentUpon>LoanApplicationDetailsForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\RequestLoanApplicationRevisionForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\RequestLoanApplicationRevisionForm.Designer.cs">
+      <DependentUpon>RequestLoanApplicationRevisionForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\Views\LoanApplicationEntryView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\Views\LoanApplicationEntryView.Designer.cs">
+      <DependentUpon>LoanApplicationEntryView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\Views\LoanApplicationEvaluationView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\Views\LoanApplicationEvaluationView.Designer.cs">
+      <DependentUpon>LoanApplicationEvaluationView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\Views\LoanApplicationOverviewView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\Views\LoanApplicationOverviewView.Designer.cs">
+      <DependentUpon>LoanApplicationOverviewView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\Views\LoanApplicationBorrowerView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\Views\LoanApplicationBorrowerView.Designer.cs">
+      <DependentUpon>LoanApplicationBorrowerView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\Views\ApplicationDocumentsView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\Views\ApplicationDocumentsView.Designer.cs">
+      <DependentUpon>ApplicationDocumentsView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\Views\ApprovalHistoryView.cs" />
+    <Compile Include="Forms\LoanApplications\Views\ApprovalHistoryView.Designer.cs">
+      <DependentUpon>ApprovalHistoryView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Servicing\NewLoanDisbursementForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Servicing\NewLoanDisbursementForm.Designer.cs">
+      <DependentUpon>NewLoanDisbursementForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Servicing\NewProcessDisbursementForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Servicing\NewProcessDisbursementForm.Designer.cs">
+      <DependentUpon>NewProcessDisbursementForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Servicing\NewDisbursementDetailsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Servicing\LoanDisbursementVoucherPrintDocument.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Forms\Servicing\NewDisbursementDetailsForm.Designer.cs">
+      <DependentUpon>NewDisbursementDetailsForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Servicing\RepaymentScheduleForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Servicing\RepaymentScheduleForm.Designer.cs">
+      <DependentUpon>RepaymentScheduleForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Servicing\NewPaymentProcessingForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Servicing\NewPaymentProcessingForm.Designer.cs">
+      <DependentUpon>NewPaymentProcessingForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Servicing\PaymentHistoryForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Servicing\PaymentHistoryForm.Designer.cs">
+      <DependentUpon>PaymentHistoryForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Servicing\RecordPaymentForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Servicing\RecordPaymentForm.Designer.cs">
+      <DependentUpon>RecordPaymentForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Servicing\PaymentDetailsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Servicing\PaymentDetailsForm.Designer.cs">
+      <DependentUpon>PaymentDetailsForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\Servicing\PaymentReceiptPrintDocument.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\LoanApprovalForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\LoanApprovalForm.Designer.cs">
+      <DependentUpon>LoanApprovalForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\ApprovalDecisionDetailsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\ApprovalDecisionDetailsForm.Designer.cs">
+      <DependentUpon>ApprovalDecisionDetailsForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\ReviewLoanApplicationForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\ReviewLoanApplicationForm.Designer.cs">
+      <DependentUpon>ReviewLoanApplicationForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\NewManagementApprovalConditionForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\LoanApplications\NewManagementApprovalConditionForm.Designer.cs">
+      <DependentUpon>NewManagementApprovalConditionForm.cs</DependentUpon>
     </Compile>
     <Compile Include="Managers\*.cs" />
     <Compile Include="Data\*.cs" />
-    <Compile Include="Form1.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Form1.Designer.cs">
-      <DependentUpon>Form1.cs</DependentUpon>
-    </Compile>
     <Compile Include="Interfaces\*.cs" />
-    <Compile Include="Models\*.cs" />
+    <Compile Include="Models\*.cs" Exclude="Models\CustomerComparison.cs" />
+    <Compile Include="Models\CustomerComparison.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Security\PasswordHasher.cs" />
     <Compile Include="Security\UserSession.cs" />
-    <EmbeddedResource Include="Form1.resx">
-      <DependentUpon>Form1.cs</DependentUpon>
+    <Compile Include="Theme\AccountMenuButton.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Theme\AppComboBox.cs" />
+    <Compile Include="Theme\AppDateTimePicker.cs" />
+    <Compile Include="Theme\AppTextBox.cs" />
+    <Compile Include="Theme\AppTheme.cs" />
+    <Compile Include="Theme\ChartTheme.cs" />
+    <Compile Include="Theme\ThemeColors.cs" />
+    <Compile Include="Theme\ThemePreviewForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Theme\ThemePreviewForm.Designer.cs">
+      <DependentUpon>ThemePreviewForm.cs</DependentUpon>
+    </Compile>
+    <EmbeddedResource Include="Forms\Administration\AuditLogDetailsForm.resx">
+      <DependentUpon>AuditLogDetailsForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Forms\CustomerDetailsForm.resx">
-      <DependentUpon>CustomerDetailsForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\CustomerForm.resx">
-      <DependentUpon>CustomerForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\InitialAdminSetupForm.resx">
-      <DependentUpon>InitialAdminSetupForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\LoanApplicationDocumentForm.resx">
-      <DependentUpon>LoanApplicationDocumentForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\LoanApplicationForm.resx">
-      <DependentUpon>LoanApplicationForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\LoanApprovalForm.resx">
-      <DependentUpon>LoanApprovalForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\LoanProductDocumentForm.resx">
-      <DependentUpon>LoanProductDocumentForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\LoanProductForm.resx">
-      <DependentUpon>LoanProductForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\LoanProductTermForm.resx">
-      <DependentUpon>LoanProductTermForm.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\LoginForm.resx">
+    <EmbeddedResource Include="Forms\Authentication\LoginForm.resx">
       <DependentUpon>LoginForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Forms\MainForm.resx">
-      <DependentUpon>MainForm.cs</DependentUpon>
+    <EmbeddedResource Include="Forms\Authentication\InitialAdminSetupForm.resx">
+      <DependentUpon>InitialAdminSetupForm.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Forms\UserForm.resx">
-      <DependentUpon>UserForm.cs</DependentUpon>
+    <EmbeddedResource Include="Forms\Cashier\CashierDailyReportForm.resx">
+      <DependentUpon>CashierDailyReportForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\Cashier\CashierDashboardForm.resx">
+      <DependentUpon>CashierDashboardForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\Cashier\CashierTransactionForm.resx">
+      <DependentUpon>CashierTransactionForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\Customers\CustomerLoanDetailsForm.resx">
+      <DependentUpon>CustomerLoanDetailsForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\Customers\ManageCustomerForm.resx">
+      <DependentUpon>ManageCustomerForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\Customers\NewCustomerDetailsForm.resx">
+      <DependentUpon>NewCustomerDetailsForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\Customers\NewCustomerForm.resx">
+      <DependentUpon>NewCustomerForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\Customers\Views\EmploymentIncomeView.resx">
+      <DependentUpon>EmploymentIncomeView.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\Customers\Views\LoanHistoryView.resx">
+      <DependentUpon>LoanHistoryView.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\Customers\Views\PersonalInformationView.resx">
+      <DependentUpon>PersonalInformationView.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\Dashboard\DashboardForm.resx">
+      <DependentUpon>DashboardForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanApplications\ApprovalDecisionDetailsForm.resx">
+      <DependentUpon>ApprovalDecisionDetailsForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanApplications\ConditionalApprovalForm.resx">
+      <DependentUpon>ConditionalApprovalForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanApplications\LoanApplicationForm.resx">
+      <DependentUpon>LoanApplicationForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanApplications\LoanApprovalForm.resx">
+      <DependentUpon>LoanApprovalForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanApplications\NewManagementApprovalConditionForm.resx">
+      <DependentUpon>NewManagementApprovalConditionForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanApplications\ReviewLoanApplicationForm.resx">
+      <DependentUpon>ReviewLoanApplicationForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanApplications\Views\ApplicationDocumentsView.resx">
+      <DependentUpon>ApplicationDocumentsView.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanApplications\Views\LoanApplicationEntryView.resx">
+      <DependentUpon>LoanApplicationEntryView.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanProducts\LoanProductDetailsForm.resx">
+      <DependentUpon>LoanProductDetailsForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanProducts\Views\LoanTermsView.resx">
+      <DependentUpon>LoanTermsView.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanProducts\Views\ProductDetailsView.resx">
+      <DependentUpon>ProductDetailsView.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanProducts\NewLoanProductForm.resx">
+      <DependentUpon>NewLoanProductForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\LoanProducts\Views\ProductDocumentsView.resx">
+      <DependentUpon>ProductDocumentsView.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\Servicing\NewPaymentProcessingForm.resx">
+      <DependentUpon>NewPaymentProcessingForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Forms\Shell\NewMainForm.resx">
+      <DependentUpon>NewMainForm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
-      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
       <SubType>Designer</SubType>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
     </EmbeddedResource>
-    <Compile Include="Properties\Resources.Designer.cs">
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Resources.resx</DependentUpon>
-      <DesignTime>True</DesignTime>
-    </Compile>
+    <EmbeddedResource Include="Theme\ThemePreviewForm.resx">
+      <DependentUpon>ThemePreviewForm.cs</DependentUpon>
+    </EmbeddedResource>
     <None Include="bin\Debug\LendingSystem.exe.config" />
     <None Include="packages.config" />
     <None Include="Properties\Settings.settings">
@@ -444,11 +762,46 @@
     <Content Include="bin\Debug\zh-Hans\Microsoft.Data.SqlClient.resources.dll" />
     <Content Include="bin\Debug\zh-Hant\Microsoft.Data.SqlClient.resources.dll" />
     <Content Include="Database\AddLoanProductSnapshotColumns.sql" />
+    <Content Include="Database\CreateAuditLogs.sql" />
     <Content Include="Database\AddLoanApplicationDocumentReviewAndSnapshots.sql" />
+    <Content Include="Database\AddRepaymentCapacityEvaluationColumns.sql" />
+    <Content Include="Database\AddOnlineFinancialDeclarations.sql" />
     <Content Include="Database\AddPaymentScheduleServiceChargeDue.sql" />
     <Content Include="Database\UpdatePaymentScheduleTotalCalculation.sql" />
     <Content Include="Database\CreatePaymentAllocationsTable.sql" />
     <Content Include="Database\AddPenaltyAssessmentUniqueIndex.sql" />
+    <Content Include="Database\AddLoanReleaseMethod.sql" />
+    <Content Include="Database\AddLoanDisbursementDetails.sql" />
+    <Content Include="Database\AddPortalLoanApplicationFlow.sql" />
+    <None Include="Resources\banknote.png" />
+    <None Include="Resources\hand-coins.png" />
+    <None Include="Resources\circle-exclamation-point.png" />
+    <None Include="Resources\file-clock.png" />
+    <None Include="Resources\clipboard-check.png" />
+    <None Include="Resources\calendar-clock.png" />
+    <Content Include="Resources\Icons\applications_white.png" />
+    <Content Include="Resources\Icons\approvals_white.png" />
+    <Content Include="Resources\Icons\audit_white.png" />
+    <Content Include="Resources\Icons\customers_white.png" />
+    <Content Include="Resources\Icons\dashboard_white.png" />
+    <Content Include="Resources\Icons\disbursement_white.png" />
+    <Content Include="Resources\Icons\eye-off.png" />
+    <Content Include="Resources\Icons\eye.png" />
+    <Content Include="Resources\Icons\layout-dashboard.png" />
+    <Content Include="Resources\Icons\loans_white.png" />
+    <Content Include="Resources\Icons\logout_white.png" />
+    <Content Include="Resources\Icons\payments_white.png" />
+    <Content Include="Resources\Icons\products_white.png" />
+    <Content Include="Resources\Icons\reports_white.png" />
+    <Content Include="Resources\Icons\sprout %282%29.png" />
+    <Content Include="Resources\Icons\users_white.png" />
+    <None Include="Resources\landmark %281%29.png" />
+    <None Include="Resources\landmark.png" />
+    <Content Include="Resources\sprout %282%29.png" />
+    <None Include="Resources\wallet.png" />
+    <None Include="Resources\users.png" />
+    <None Include="Resources\sprout.png" />
+    <None Include="Resources\sprout_window.ico" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Import Project="..\packages\Microsoft.Data.SqlClient.SNI.7.1.2\build\net462\Microsoft.Data.SqlClient.SNI.targets" Condition="Exists('..\packages\Microsoft.Data.SqlClient.SNI.7.1.2\build\net462\Microsoft.Data.SqlClient.SNI.targets')" />

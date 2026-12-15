@@ -61,6 +61,8 @@ namespace LendingSystem.Managers
             if (evaluation.ExistingLoanCount < 0)
                 throw new ArgumentException("Existing loan count cannot be negative.");
 
+            ValidateRepaymentCapacity(evaluation);
+
             if (string.IsNullOrWhiteSpace(evaluation.EvaluationResult))
                 throw new ArgumentException("Please enter an evaluation result.");
 
@@ -77,6 +79,59 @@ namespace LendingSystem.Managers
                 evaluation.EvaluatedBy.Value <= 0)
             {
                 throw new ArgumentException("Invalid evaluator ID.");
+            }
+        }
+
+        private static void ValidateRepaymentCapacity(LoanEvaluation evaluation)
+        {
+            bool hasAnyCapacityValue =
+                evaluation.MonthlyIncome.HasValue ||
+                evaluation.MonthlyExpenses.HasValue ||
+                evaluation.ExistingMonthlyObligations.HasValue ||
+                evaluation.ProposedMonthlyPayment.HasValue ||
+                evaluation.RemainingMonthlyIncome.HasValue ||
+                evaluation.DebtToIncomeRatio.HasValue;
+
+            if (!hasAnyCapacityValue)
+                return;
+
+            if (!evaluation.MonthlyIncome.HasValue || evaluation.MonthlyIncome.Value <= 0m ||
+                !evaluation.MonthlyExpenses.HasValue ||
+                !evaluation.ExistingMonthlyObligations.HasValue ||
+                !evaluation.ProposedMonthlyPayment.HasValue ||
+                !evaluation.RemainingMonthlyIncome.HasValue ||
+                !evaluation.DebtToIncomeRatio.HasValue)
+            {
+                throw new ArgumentException(
+                    "Repayment capacity must include all calculated financial values.");
+            }
+
+            if (evaluation.MonthlyExpenses.Value < 0m ||
+                evaluation.ExistingMonthlyObligations.Value < 0m ||
+                evaluation.ProposedMonthlyPayment.Value < 0m ||
+                evaluation.DebtToIncomeRatio.Value < 0m)
+            {
+                throw new ArgumentException(
+                    "Repayment capacity amounts and ratio cannot be negative.");
+            }
+
+            decimal?[] monetaryValues =
+            {
+                evaluation.MonthlyIncome,
+                evaluation.MonthlyExpenses,
+                evaluation.ExistingMonthlyObligations,
+                evaluation.ProposedMonthlyPayment,
+                evaluation.RemainingMonthlyIncome,
+                evaluation.DebtToIncomeRatio
+            };
+
+            foreach (decimal? value in monetaryValues)
+            {
+                if (value.HasValue && decimal.Round(value.Value, 2) != value.Value)
+                {
+                    throw new ArgumentException(
+                        "Repayment capacity values cannot exceed two decimal places.");
+                }
             }
         }
 

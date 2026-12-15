@@ -1,10 +1,10 @@
 ﻿using LendingSystem.Data;
-using LendingSystem.Forms;
+using LendingSystem.Forms.Authentication;
 using LendingSystem.Managers;
 using LendingSystem.Services;
+using LendingSystem.Theme;
 using System;
 using System.Windows.Forms;
-
 namespace LendingSystem
 {
     internal static class Program
@@ -31,6 +31,10 @@ namespace LendingSystem
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+
+            AppTheme.Initialize();
+
+
 
             UserManager userManager =
                 new UserManager(new UserRepository());

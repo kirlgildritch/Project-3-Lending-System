@@ -11,25 +11,45 @@ namespace LendingSystem.Managers
     {
         private readonly IPaymentProcessingRepository _paymentProcessingRepository;
         private readonly IPaymentRepository _paymentRepository;
+        private readonly IPenaltyRepository _penaltyRepository;
 
         public PaymentManager()
-            : this(new PaymentProcessingRepository(), new PaymentRepository())
+            : this(
+                new PaymentProcessingRepository(),
+                new PaymentRepository(),
+                new PenaltyRepository())
         {
         }
 
         public PaymentManager(IPaymentProcessingRepository paymentProcessingRepository)
-            : this(paymentProcessingRepository, new PaymentRepository())
+            : this(
+                paymentProcessingRepository,
+                new PaymentRepository(),
+                new PenaltyRepository())
         {
         }
 
         public PaymentManager(
             IPaymentProcessingRepository paymentProcessingRepository,
             IPaymentRepository paymentRepository)
+            : this(
+                paymentProcessingRepository,
+                paymentRepository,
+                new PenaltyRepository())
+        {
+        }
+
+        public PaymentManager(
+            IPaymentProcessingRepository paymentProcessingRepository,
+            IPaymentRepository paymentRepository,
+            IPenaltyRepository penaltyRepository)
         {
             _paymentProcessingRepository = paymentProcessingRepository
                 ?? throw new ArgumentNullException(nameof(paymentProcessingRepository));
             _paymentRepository = paymentRepository
                 ?? throw new ArgumentNullException(nameof(paymentRepository));
+            _penaltyRepository = penaltyRepository
+                ?? throw new ArgumentNullException(nameof(penaltyRepository));
         }
 
         public List<Payment> GetByLoanId(int loanId)
@@ -40,29 +60,44 @@ namespace LendingSystem.Managers
             return _paymentRepository.GetByLoanId(loanId);
         }
 
+        public List<Payment> GetAll()
+        {
+            return _paymentRepository.GetAll();
+        }
+
+        public decimal GetTotalCollectedAmount()
+        {
+            return _paymentRepository.GetTotalCollectedAmount();
+        }
+
+        public Dictionary<int, decimal> GetOutstandingPenaltyBalances(DateTime asOfDate)
+        {
+            return _penaltyRepository.GetOutstandingBalances(asOfDate);
+        }
+
+        public decimal GetOutstandingPenaltyBalance(int loanId, DateTime asOfDate)
+        {
+            if (loanId <= 0)
+                throw new ArgumentException("Invalid loan ID.", nameof(loanId));
+
+            return _penaltyRepository.GetOutstandingBalance(loanId, asOfDate);
+        }
+
+        public Dictionary<DateTime, decimal> GetMonthlyCollectionTotals(
+            DateTime startDate,
+            DateTime endDateExclusive)
+        {
+            return _paymentRepository.GetMonthlyCollectionTotals(
+                startDate,
+                endDateExclusive);
+        }
+
         public int ProcessPayment(Payment payment)
         {
             if (payment == null)
                 throw new ArgumentNullException(nameof(payment));
 
-            User currentUser = UserSession.CurrentUser;
-            if (!UserSession.IsAuthenticated || currentUser == null)
-            {
-                throw new UnauthorizedAccessException(
-                    "An authenticated user is required to process payments.");
-            }
-
-            if (currentUser.Role != "Admin" && currentUser.Role != "Loan Officer")
-            {
-                throw new UnauthorizedAccessException(
-                    "Only an Admin or Loan Officer can process payments.");
-            }
-
-            if (currentUser.UserId <= 0)
-            {
-                throw new InvalidOperationException(
-                    "The authenticated user does not have a valid user ID.");
-            }
+            User currentUser = UserSession.RequireTransactionUser();
 
             if (payment.LoanId <= 0)
             {

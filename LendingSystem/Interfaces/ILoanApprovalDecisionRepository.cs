@@ -7,6 +7,8 @@ namespace LendingSystem.Interfaces
     {
         List<LoanApprovalDecision> GetByApplicationId(int applicationId);
 
+        List<LoanApprovalHistoryItem> GetAllHistory();
+
         int Add(LoanApprovalDecision decision);
     }
 }

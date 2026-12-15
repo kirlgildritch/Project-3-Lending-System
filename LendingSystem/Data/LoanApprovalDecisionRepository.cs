@@ -67,6 +67,69 @@ namespace LendingSystem.Data
             return decisions;
         }
 
+        public List<LoanApprovalHistoryItem> GetAllHistory()
+        {
+            List<LoanApprovalHistoryItem> history =
+                new List<LoanApprovalHistoryItem>();
+
+            const string query = @"
+                SELECT
+                    d.ApprovalDecisionId,
+                    d.ApplicationId,
+                    c.Fullname AS CustomerName,
+                    lp.ProductName AS LoanProductName,
+                    la.RequestedAmount,
+                    d.ApprovalLevel,
+                    d.Decision,
+                    d.ApprovedAmount,
+                    COALESCE(u.FullName, N'User #' + CONVERT(nvarchar(12), d.ApproverId)) AS ApproverName,
+                    d.DecidedAt,
+                    d.IsOverride
+                FROM dbo.LoanApprovalDecisions d
+                INNER JOIN dbo.LoanApplications la
+                    ON la.ApplicationId = d.ApplicationId
+                INNER JOIN dbo.Customers c
+                    ON c.CustomerId = la.CustomerId
+                INNER JOIN dbo.LoanProductTerms lpt
+                    ON lpt.LoanProductTermId = la.LoanProductTermId
+                INNER JOIN dbo.LoanProducts lp
+                    ON lp.LoanProductId = lpt.LoanProductId
+                LEFT JOIN dbo.Users u
+                    ON u.UserId = d.ApproverId
+                ORDER BY d.DecidedAt DESC, d.ApprovalDecisionId DESC;";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                connection.Open();
+
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        history.Add(new LoanApprovalHistoryItem
+                        {
+                            ApprovalDecisionId = reader.GetInt32(0),
+                            ApplicationId = reader.GetInt32(1),
+                            CustomerName = reader.GetString(2),
+                            LoanProductName = reader.GetString(3),
+                            RequestedAmount = reader.GetDecimal(4),
+                            ApprovalLevel = reader.GetInt32(5),
+                            Decision = reader.GetString(6),
+                            ApprovedAmount = reader.IsDBNull(7)
+                                ? (decimal?)null
+                                : reader.GetDecimal(7),
+                            ApproverName = reader.GetString(8),
+                            DecidedAt = reader.GetDateTime(9),
+                            IsOverride = reader.GetBoolean(10)
+                        });
+                    }
+                }
+            }
+
+            return history;
+        }
+
         public int Add(LoanApprovalDecision decision)
         {
             using (SqlConnection connection = DatabaseConnection.GetConnection())
@@ -127,7 +190,7 @@ namespace LendingSystem.Data
 
                     connection.Open();
 
-                    return (int)command.ExecuteScalar();
+                    return AuditWriter.Decision.Insert(command, "Record decision");
                 }
             }
         }

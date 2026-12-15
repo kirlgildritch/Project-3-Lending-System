@@ -72,6 +72,11 @@ namespace LendingSystem.Data
                 string query = @"
                         SELECT
                             la.*,
+                            COALESCE(la.DeclaredMonthlyIncome, portalData.DeclaredMonthlyIncome)
+                                AS EffectiveDeclaredMonthlyIncome,
+                            COALESCE(la.DeclaredMonthlyExpenses, portalData.DeclaredMonthlyExpenses)
+                                AS EffectiveDeclaredMonthlyExpenses,
+                            portalData.PortalProfileIncome,
                             c.Fullname AS CustomerName,
                             lp.ProductName AS LoanProductName,
                             lpt.TermMonths,
@@ -95,6 +100,16 @@ namespace LendingSystem.Data
                             WHERE le.ApplicationId = la.ApplicationId
                             ORDER BY le.EvaluatedAt DESC, le.EvaluationId DESC
                         ) latestEvaluation
+                        OUTER APPLY (
+                            SELECT TOP (1) s.DeclaredMonthlyIncome, s.DeclaredMonthlyExpenses,
+                                bp.MonthlyIncome AS PortalProfileIncome
+                            FROM dbo.OnlineLoanSubmissions s
+                            JOIN dbo.BorrowerAccounts ba ON ba.BorrowerAccountId = s.BorrowerAccountId
+                            LEFT JOIN dbo.BorrowerProfiles bp ON bp.BorrowerAccountId = ba.BorrowerAccountId
+                            WHERE s.ApplicationId = la.ApplicationId AND ba.CustomerId = la.CustomerId
+                                AND s.SubmissionStatus = 'Converted'
+                            ORDER BY s.SubmissionId DESC
+                        ) portalData
                         WHERE la.ApplicationId = @ApplicationId";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
@@ -108,6 +123,9 @@ namespace LendingSystem.Data
                         if (reader.Read())
                         {
                             application = MapApplication(reader);
+                            application.DeclaredMonthlyIncome = reader["EffectiveDeclaredMonthlyIncome"] as decimal?;
+                            application.DeclaredMonthlyExpenses = reader["EffectiveDeclaredMonthlyExpenses"] as decimal?;
+                            application.PortalProfileIncome = reader["PortalProfileIncome"] as decimal?;
                         }
                     }
                 }
@@ -119,91 +137,18 @@ namespace LendingSystem.Data
 
         public int Add(LoanApplication application)
         {
-            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlConnection connection =
+                DatabaseConnection.GetConnection())
             {
                 connection.Open();
 
-                using (SqlTransaction transaction = connection.BeginTransaction())
+                using (SqlTransaction transaction =
+                    connection.BeginTransaction())
                 {
                     try
                     {
-                        EnsureAmountWithinProductLimits(
-                            connection,
-                            transaction,
-                            application.LoanProductTermId,
-                            application.RequestedAmount,
-                            "Requested amount");
-
-                        string insertApplicationQuery = @"
-                    INSERT INTO LoanApplications
-                    (
-                        CustomerId,
-                        LoanProductTermId,
-                        RequestedAmount,
-                        LoanPurpose,
-                        DesiredReleaseDate,
-                        CoMakerCustomerId,
-                        CollateralDescription,
-                        CollateralEstimatedValue,
-                        CollateralOwner
-                    )
-                    OUTPUT INSERTED.ApplicationId
-                    VALUES
-                    (
-                        @CustomerId,
-                        @LoanProductTermId,
-                        @RequestedAmount,
-                        @LoanPurpose,
-                        @DesiredReleaseDate,
-                        @CoMakerCustomerId,
-                        @CollateralDescription,
-                        @CollateralEstimatedValue,
-                        @CollateralOwner
-                    )";
-
-                        int applicationId;
-
-                        using (SqlCommand command = new SqlCommand(
-                            insertApplicationQuery, connection, transaction))
-                        {
-                            AddApplicationParameters(command, application);
-
-                            applicationId = Convert.ToInt32(command.ExecuteScalar());
-                        }
-
-                        string insertDocumentsQuery = @"
-                    INSERT INTO LoanApplicationDocuments
-                    (
-                        ApplicationId,
-                        LoanProductDocumentId,
-                        DocumentNameSnapshot,
-                        IsRequiredSnapshot,
-                        ReviewStatus,
-                        IsSubmitted
-                    )
-                    SELECT
-                        @ApplicationId,
-                        lpd.LoanProductDocumentId,
-                        lpd.DocumentName,
-                        lpd.IsRequired,
-                        N'Not Submitted',
-                        0
-                    FROM LoanProductDocuments lpd
-                    INNER JOIN LoanProductTerms lpt
-                        ON lpd.LoanProductId = lpt.LoanProductId
-                    WHERE lpt.LoanProductTermId = @LoanProductTermId";
-
-                        using (SqlCommand command = new SqlCommand(
-                            insertDocumentsQuery, connection, transaction))
-                        {
-                            command.Parameters.Add("@ApplicationId", SqlDbType.Int)
-                                .Value = applicationId;
-
-                            command.Parameters.Add("@LoanProductTermId", SqlDbType.Int)
-                                .Value = application.LoanProductTermId;
-
-                            command.ExecuteNonQuery();
-                        }
+                        int applicationId = Add(
+                            application, connection, transaction);
 
                         transaction.Commit();
 
@@ -217,6 +162,102 @@ namespace LendingSystem.Data
                 }
             }
         }
+
+        public int Add(
+            LoanApplication application,
+            SqlConnection connection,
+            SqlTransaction transaction)
+        {
+            EnsureAmountWithinProductLimits(
+                connection,
+                transaction,
+                application.LoanProductTermId,
+                application.RequestedAmount,
+                "Requested amount");
+
+            string insertApplicationQuery = @"
+        INSERT INTO LoanApplications
+        (
+            CustomerId,
+            LoanProductTermId,
+            RequestedAmount,
+            LoanPurpose,
+            DesiredReleaseDate,
+            CoMakerCustomerId,
+            CollateralDescription,
+            CollateralEstimatedValue,
+            CollateralOwner
+        )
+        OUTPUT INSERTED.ApplicationId
+        VALUES
+        (
+            @CustomerId,
+            @LoanProductTermId,
+            @RequestedAmount,
+            @LoanPurpose,
+            @DesiredReleaseDate,
+            @CoMakerCustomerId,
+            @CollateralDescription,
+            @CollateralEstimatedValue,
+            @CollateralOwner
+        )";
+
+            int applicationId;
+
+            using (SqlCommand command = new SqlCommand(
+                insertApplicationQuery, connection, transaction))
+            {
+                AddApplicationParameters(command, application);
+
+                applicationId =
+                    Convert.ToInt32(command.ExecuteScalar());
+            }
+
+            string insertDocumentsQuery = @"
+        INSERT INTO LoanApplicationDocuments
+        (
+            ApplicationId,
+            LoanProductDocumentId,
+            DocumentNameSnapshot,
+            IsRequiredSnapshot,
+            ReviewStatus,
+            IsSubmitted
+        )
+        SELECT
+            @ApplicationId,
+            lpd.LoanProductDocumentId,
+            lpd.DocumentName,
+            lpd.IsRequired,
+            N'Not Submitted',
+            0
+        FROM LoanProductDocuments lpd
+        INNER JOIN LoanProductTerms lpt
+            ON lpd.LoanProductId = lpt.LoanProductId
+        WHERE lpt.LoanProductTermId = @LoanProductTermId";
+
+            using (SqlCommand command = new SqlCommand(
+                insertDocumentsQuery, connection, transaction))
+            {
+                command.Parameters.Add(
+                    "@ApplicationId", SqlDbType.Int)
+                    .Value = applicationId;
+
+                command.Parameters.Add(
+                    "@LoanProductTermId", SqlDbType.Int)
+                    .Value = application.LoanProductTermId;
+
+                command.ExecuteNonQuery();
+            }
+
+            AuditWriter.Application.Record(
+                transaction,
+                "Create application",
+                applicationId);
+
+            return applicationId;
+        }
+
+
 
 
         public void Update(LoanApplication application)
@@ -268,6 +309,7 @@ namespace LendingSystem.Data
                             application.RequestedAmount,
                             "Requested amount");
 
+                        string before = AuditWriter.Application.Snapshot(transaction, application.ApplicationId);
                         string query = @"
                             UPDATE LoanApplications
                             SET
@@ -298,6 +340,7 @@ namespace LendingSystem.Data
                             }
                         }
 
+                        AuditWriter.Application.Record(transaction, "Update application", application.ApplicationId, before);
                         transaction.Commit();
                     }
                     catch (Exception originalException)
@@ -311,6 +354,83 @@ namespace LendingSystem.Data
                             originalException.Data["RollbackException"] = rollbackException;
                         }
 
+                        throw;
+                    }
+                }
+            }
+        }
+
+        public bool RequestRevision(int applicationId, int userId, string remarks)
+        {
+            const string query = @"
+                DECLARE @PreviousStatus NVARCHAR(30);
+
+                SELECT @PreviousStatus = ApplicationStatus
+                FROM dbo.LoanApplications WITH (UPDLOCK, HOLDLOCK)
+                WHERE ApplicationId = @ApplicationId;
+
+                IF @PreviousStatus NOT IN (N'Pending', N'Under Review')
+                   OR @PreviousStatus IS NULL
+                   OR EXISTS (SELECT 1 FROM dbo.LoanEvaluations WHERE ApplicationId = @ApplicationId)
+                   OR EXISTS (SELECT 1 FROM dbo.LoanApprovalDecisions WHERE ApplicationId = @ApplicationId)
+                   OR EXISTS (SELECT 1 FROM dbo.Loans WHERE ApplicationId = @ApplicationId)
+                BEGIN
+                    SELECT CAST(0 AS BIT);
+                    RETURN;
+                END;
+
+                UPDATE dbo.LoanApplications
+                SET ApplicationStatus = N'Needs Revision',
+                    BorrowerRevisionMessage = @Remarks
+                WHERE ApplicationId = @ApplicationId
+                  AND ApplicationStatus = @PreviousStatus;
+
+                IF @@ROWCOUNT <> 1
+                BEGIN
+                    SELECT CAST(0 AS BIT);
+                    RETURN;
+                END;
+
+                INSERT INTO dbo.LoanApplicationHistory
+                    (ApplicationId, PreviousStatus, NewStatus, Remarks, ChangedAt, ChangedBy)
+                VALUES
+                    (@ApplicationId, @PreviousStatus, N'Needs Revision', @Remarks, SYSDATETIME(), @UserId);
+
+                SELECT CAST(1 AS BIT);";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+                using (SqlTransaction transaction = connection.BeginTransaction(IsolationLevel.Serializable))
+                using (SqlCommand command = new SqlCommand(query, connection, transaction))
+                {
+                    command.Parameters.Add("@ApplicationId", SqlDbType.Int).Value = applicationId;
+                    command.Parameters.Add("@UserId", SqlDbType.Int).Value = userId;
+                    command.Parameters.Add("@Remarks", SqlDbType.NVarChar, 500).Value = remarks;
+
+                    try
+                    {
+                        string before = AuditWriter.Application.Snapshot(
+                            transaction, applicationId);
+                        bool updated = Convert.ToBoolean(command.ExecuteScalar());
+                        if (updated)
+                        {
+                            AuditWriter.Application.Record(
+                                transaction,
+                                "Request borrower revision",
+                                applicationId,
+                                before,
+                                userId);
+                            transaction.Commit();
+                        }
+                        else
+                            transaction.Rollback();
+
+                        return updated;
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
                         throw;
                     }
                 }
@@ -369,6 +489,126 @@ namespace LendingSystem.Data
             }
 
             return applications;
+        }
+
+        public int GetCountByStatus(string status)
+        {
+            const string query = @"
+                SELECT COUNT(*)
+                FROM dbo.LoanApplications
+                WHERE ApplicationStatus = @ApplicationStatus;";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                command.Parameters.Add("@ApplicationStatus", SqlDbType.NVarChar, 30).Value = status;
+                connection.Open();
+                return Convert.ToInt32(command.ExecuteScalar());
+            }
+        }
+
+        public List<LoanApprovalQueueItem> GetApprovalQueue()
+        {
+            List<LoanApprovalQueueItem> items =
+                new List<LoanApprovalQueueItem>();
+
+            const string query = @"
+                SELECT
+                    la.ApplicationId,
+                    c.Fullname AS CustomerName,
+                    lp.ProductName AS LoanProductName,
+                    la.RequestedAmount,
+                    latestEvaluation.EvaluationResult,
+                    latestDecision.Decision AS LatestDecision,
+                    latestDecision.ApprovalLevel AS LatestApprovalLevel,
+                    CASE
+                        WHEN latestDecision.Decision = 'Recommended for Next Level'
+                            THEN latestDecision.ApprovalLevel + 1
+                        ELSE ISNULL(latestDecision.ApprovalLevel, 1)
+                    END AS CurrentApprovalLevel
+                FROM dbo.LoanApplications la
+                INNER JOIN dbo.Customers c
+                    ON c.CustomerId = la.CustomerId
+                INNER JOIN dbo.LoanProductTerms lpt
+                    ON lpt.LoanProductTermId = la.LoanProductTermId
+                INNER JOIN dbo.LoanProducts lp
+                    ON lp.LoanProductId = lpt.LoanProductId
+                OUTER APPLY
+                (
+                    SELECT TOP (1)
+                        le.EvaluationResult
+                    FROM dbo.LoanEvaluations le
+                    WHERE le.ApplicationId = la.ApplicationId
+                    ORDER BY le.EvaluatedAt DESC, le.EvaluationId DESC
+                ) latestEvaluation
+                OUTER APPLY
+                (
+                    SELECT TOP (1)
+                        d.Decision,
+                        d.ApprovalLevel
+                    FROM dbo.LoanApprovalDecisions d
+                    WHERE d.ApplicationId = la.ApplicationId
+                    ORDER BY
+                        d.ApprovalLevel DESC,
+                        d.DecidedAt DESC,
+                        d.ApprovalDecisionId DESC
+                ) latestDecision
+                WHERE la.ApplicationStatus = N'Under Review'
+                ORDER BY la.ApplicationDate DESC, la.ApplicationId DESC;";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                connection.Open();
+
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        items.Add(new LoanApprovalQueueItem
+                        {
+                            ApplicationId = reader.GetInt32(0),
+                            CustomerName = reader.GetString(1),
+                            LoanProductName = reader.GetString(2),
+                            RequestedAmount = reader.GetDecimal(3),
+                            EvaluationResult = reader.IsDBNull(4)
+                                ? null
+                                : reader.GetString(4),
+                            LatestDecision = reader.IsDBNull(5)
+                                ? null
+                                : reader.GetString(5),
+                            LatestApprovalLevel = reader.IsDBNull(6)
+                                ? (int?)null
+                                : reader.GetInt32(6),
+                            CurrentApprovalLevel = reader.GetInt32(7)
+                        });
+                    }
+                }
+            }
+
+            return items;
+        }
+
+        public int GetApprovedCountOn(DateTime date)
+        {
+            const string query = @"
+                SELECT COUNT(*)
+                FROM dbo.LoanApplications
+                WHERE ApplicationStatus = N'Approved'
+                  AND ApprovedAt >= @StartOfDay
+                  AND ApprovedAt < @StartOfNextDay;";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                command.Parameters.Add("@StartOfDay", SqlDbType.DateTime2).Value =
+                    date.Date;
+                command.Parameters.Add("@StartOfNextDay", SqlDbType.DateTime2).Value =
+                    date.Date.AddDays(1);
+
+                connection.Open();
+                return Convert.ToInt32(command.ExecuteScalar());
+            }
         }
 
         public List<LoanApplication> GetByStatus(string status)
@@ -582,6 +822,12 @@ namespace LendingSystem.Data
 
                 RequestedAmount = Convert.ToDecimal(reader["RequestedAmount"]),
                 LoanPurpose = reader["LoanPurpose"].ToString(),
+                DeclaredMonthlyIncome = reader["DeclaredMonthlyIncome"] == DBNull.Value
+                    ? (decimal?)null : Convert.ToDecimal(reader["DeclaredMonthlyIncome"]),
+                DeclaredMonthlyExpenses = reader["DeclaredMonthlyExpenses"] == DBNull.Value
+                    ? (decimal?)null : Convert.ToDecimal(reader["DeclaredMonthlyExpenses"]),
+                BorrowerRevisionMessage = reader["BorrowerRevisionMessage"] == DBNull.Value
+                    ? null : Convert.ToString(reader["BorrowerRevisionMessage"]),
 
                 DesiredReleaseDate = reader["DesiredReleaseDate"] == DBNull.Value
                     ? (DateTime?)null
@@ -760,6 +1006,7 @@ namespace LendingSystem.Data
                                 return 0;
                             }
 
+                            AuditWriter.Decision.Record(transaction, "Recommend for next level", decisionId);
                             transaction.Commit();
 
                             return decisionId;
@@ -918,6 +1165,7 @@ namespace LendingSystem.Data
                                 return 0;
                             }
 
+                            AuditWriter.Decision.Record(transaction, "Approve application", decisionId);
                             transaction.Commit();
 
                             return decisionId;
@@ -1054,6 +1302,7 @@ namespace LendingSystem.Data
                                 return 0;
                             }
 
+                            AuditWriter.Decision.Record(transaction, "Reject application", decisionId);
                             transaction.Commit();
 
                             return decisionId;
@@ -1210,6 +1459,7 @@ namespace LendingSystem.Data
                             }
                         }
 
+                        AuditWriter.Decision.Record(transaction, "Conditional approval", decisionId);
                         transaction.Commit();
 
                         return decisionId;

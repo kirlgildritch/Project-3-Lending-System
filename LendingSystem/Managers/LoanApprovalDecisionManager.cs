@@ -24,6 +24,11 @@ namespace LendingSystem.Managers
             return _repository.GetByApplicationId(applicationId);
         }
 
+        public List<LoanApprovalHistoryItem> GetAllHistory()
+        {
+            return _repository.GetAllHistory();
+        }
+
         public int Add(LoanApprovalDecision decision)
         {
             ValidateDecision(decision);

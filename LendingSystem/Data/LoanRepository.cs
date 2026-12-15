@@ -1,10 +1,10 @@
-using System;
-using System.Collections.Generic;
-using System.Data;
-using Microsoft.Data.SqlClient;
 using LendingSystem.Calculators;
 using LendingSystem.Interfaces;
 using LendingSystem.Models;
+using Microsoft.Data.SqlClient;
+using System;
+using System.Collections.Generic;
+using System.Data;
 
 namespace LendingSystem.Data
 {
@@ -33,7 +33,10 @@ namespace LendingSystem.Data
             DisbursementDate,
             FullyPaidDate,
             Remarks,
-            DisbursedBy";
+            DisbursedBy,
+            ReleaseMethod,
+            DisbursementReference,
+            DisbursementRemarks";
 
         public int GetExistingLoanCount(int customerId)
         {
@@ -188,6 +191,7 @@ namespace LendingSystem.Data
                                 return 0;
                             }
 
+                            AuditWriter.Loan.Record(transaction, "Create loan", Convert.ToInt32(result));
                             transaction.Commit();
                             return Convert.ToInt32(result);
                         }
@@ -210,14 +214,20 @@ namespace LendingSystem.Data
         public void DisburseLoan(
             int loanId,
             int disbursedBy,
+            string releaseMethod,
             Loan expectedLoanSnapshot,
-            LoanFinancialCalculator.CalculationResult calculation)
+            LoanFinancialCalculator.CalculationResult calculation,
+            string transactionReference = null,
+            string disbursementRemarks = null)
         {
             if (loanId <= 0)
                 throw new ArgumentException("Invalid loan ID.", nameof(loanId));
 
             if (disbursedBy <= 0)
                 throw new ArgumentException("Invalid disbursing user ID.", nameof(disbursedBy));
+
+            if (releaseMethod != "Cash" && releaseMethod != "Bank transfer")
+                throw new ArgumentException("Invalid loan release method.", nameof(releaseMethod));
 
             if (expectedLoanSnapshot == null)
                 throw new ArgumentNullException(nameof(expectedLoanSnapshot));
@@ -242,6 +252,8 @@ namespace LendingSystem.Data
 
                     try
                     {
+                        UserRepository.EnsureTransactionUser(transaction, disbursedBy);
+
                         string selectQuery = "SELECT " + LoanSelectColumns + @"
                             FROM Loans WITH (UPDLOCK, HOLDLOCK)
                             WHERE LoanId = @LoanId;";
@@ -308,11 +320,15 @@ namespace LendingSystem.Data
                                 "Amortization entries or payment schedules already exist for this loan.");
                         }
 
+                        string before = AuditWriter.Release.Snapshot(transaction, loanId);
                         const string updateQuery = @"
                             UPDATE Loans
                             SET LoanStatus = 'Active',
                                 DisbursementDate = SYSDATETIME(),
                                 DisbursedBy = @DisbursedBy,
+                                ReleaseMethod = @ReleaseMethod,
+                                DisbursementReference = @DisbursementReference,
+                                DisbursementRemarks = @DisbursementRemarks,
                                 OutstandingBalance = TotalPayable
                             OUTPUT INSERTED.DisbursementDate
                             WHERE LoanId = @LoanId
@@ -326,6 +342,11 @@ namespace LendingSystem.Data
                         {
                             command.Parameters.Add("@LoanId", SqlDbType.Int).Value = loanId;
                             command.Parameters.Add("@DisbursedBy", SqlDbType.Int).Value = disbursedBy;
+                            command.Parameters.Add("@ReleaseMethod", SqlDbType.NVarChar, 30).Value = releaseMethod;
+                            command.Parameters.Add("@DisbursementReference", SqlDbType.NVarChar, 100).Value =
+                                (object)transactionReference ?? DBNull.Value;
+                            command.Parameters.Add("@DisbursementRemarks", SqlDbType.NVarChar, 500).Value =
+                                (object)disbursementRemarks ?? DBNull.Value;
                             timestampValue = command.ExecuteScalar();
                         }
 
@@ -397,6 +418,7 @@ namespace LendingSystem.Data
                             lockedCalculation,
                             generatedEntries);
 
+                        AuditWriter.Release.Record(transaction, "Disburse loan", loanId, before, disbursedBy);
                         transaction.Commit();
                         transactionCompleted = true;
                     }
@@ -462,7 +484,8 @@ namespace LendingSystem.Data
                 expectedLoan.OutstandingBalance == currentLoan.OutstandingBalance &&
                 string.Equals(expectedLoan.LoanStatus, currentLoan.LoanStatus, StringComparison.Ordinal) &&
                 expectedLoan.DisbursementDate == currentLoan.DisbursementDate &&
-                expectedLoan.DisbursedBy == currentLoan.DisbursedBy;
+                expectedLoan.DisbursedBy == currentLoan.DisbursedBy &&
+                string.Equals(expectedLoan.ReleaseMethod, currentLoan.ReleaseMethod, StringComparison.Ordinal);
 
             if (!matches)
             {
@@ -921,7 +944,8 @@ namespace LendingSystem.Data
             SqlConnection connection,
             SqlTransaction transaction,
             int loanId,
-            decimal paymentAmount)
+            decimal scheduledPaymentAmount,
+            decimal outstandingPenaltyBalance)
         {
             if (connection == null)
                 throw new ArgumentNullException(nameof(connection));
@@ -948,45 +972,62 @@ namespace LendingSystem.Data
                     nameof(loanId), "Loan ID must be greater than zero.");
             }
 
-            if (paymentAmount <= 0m)
+            if (scheduledPaymentAmount < 0m)
             {
                 throw new ArgumentOutOfRangeException(
-                    nameof(paymentAmount), "Payment amount must be greater than zero.");
+                    nameof(scheduledPaymentAmount), "Scheduled payment amount cannot be negative.");
             }
 
-            int decimalScale = (decimal.GetBits(paymentAmount)[3] >> 16) & 0xFF;
-            if (decimalScale > 2)
+            if (outstandingPenaltyBalance < 0m)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(outstandingPenaltyBalance), "Outstanding penalty balance cannot be negative.");
+            }
+
+            int scheduledDecimalScale = (decimal.GetBits(scheduledPaymentAmount)[3] >> 16) & 0xFF;
+            int penaltyDecimalScale = (decimal.GetBits(outstandingPenaltyBalance)[3] >> 16) & 0xFF;
+            if (scheduledDecimalScale > 2 || penaltyDecimalScale > 2)
             {
                 throw new ArgumentException(
-                    "Payment amount cannot have more than two decimal places.",
-                    nameof(paymentAmount));
+                    "Payment and penalty balances cannot have more than two decimal places.");
             }
 
             const string query = @"
                 UPDATE dbo.Loans
-                SET OutstandingBalance = OutstandingBalance - @PaymentAmount,
+                SET OutstandingBalance = OutstandingBalance - @ScheduledPaymentAmount,
                     LoanStatus = CASE
-                        WHEN OutstandingBalance = @PaymentAmount THEN 'Fully Paid'
+                        WHEN OutstandingBalance = @ScheduledPaymentAmount
+                         AND @OutstandingPenaltyBalance = 0 THEN 'Fully Paid'
+                        WHEN EXISTS
+                        (
+                            SELECT 1
+                            FROM dbo.PaymentSchedules AS ps
+                            WHERE ps.LoanId = dbo.Loans.LoanId
+                              AND ps.DueDate < CONVERT(date, GETDATE())
+                              AND ps.AmountPaid < ps.TotalDue
+                        ) THEN 'Overdue'
                         ELSE 'Active'
                     END,
                     FullyPaidDate = CASE
-                        WHEN OutstandingBalance = @PaymentAmount THEN SYSDATETIME()
-                        ELSE FullyPaidDate
+                        WHEN OutstandingBalance = @ScheduledPaymentAmount
+                         AND @OutstandingPenaltyBalance = 0 THEN COALESCE(FullyPaidDate, SYSDATETIME())
+                        ELSE NULL
                     END
                 WHERE LoanId = @LoanId
-                  AND LoanStatus = 'Active'
-                  AND OutstandingBalance >= @PaymentAmount;";
+                  AND LoanStatus IN ('Active', 'Overdue', 'Fully Paid')
+                  AND OutstandingBalance >= @ScheduledPaymentAmount;";
 
             using (SqlCommand command = new SqlCommand(query, connection, transaction))
             {
                 command.Parameters.Add("@LoanId", SqlDbType.Int).Value = loanId;
-                AddDecimalParameter(command, "@PaymentAmount", paymentAmount, 18, 2);
+                AddDecimalParameter(command, "@ScheduledPaymentAmount", scheduledPaymentAmount, 18, 2);
+                AddDecimalParameter(command, "@OutstandingPenaltyBalance", outstandingPenaltyBalance, 18, 2);
 
                 int affectedRows = command.ExecuteNonQuery();
                 if (affectedRows != 1)
                 {
                     throw new InvalidOperationException(
-                        "The loan balance was not updated. The loan may not be Active or its outstanding balance may be insufficient.");
+                        "The loan balance was not updated. Its status or outstanding schedule balance may have changed.");
                 }
 
                 return affectedRows;
@@ -1037,6 +1078,394 @@ namespace LendingSystem.Data
             return loans;
         }
 
+        public List<Loan> GetByCustomerId(int customerId)
+        {
+            List<Loan> loans = new List<Loan>();
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = "SELECT " + LoanSelectColumns + @"
+            FROM Loans
+            WHERE CustomerId = @CustomerId
+            ORDER BY LoanId DESC;";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.Add("@CustomerId", SqlDbType.Int)
+                        .Value = customerId;
+
+                    connection.Open();
+
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            loans.Add(ReadLoan(reader));
+                        }
+                    }
+                }
+            }
+
+            return loans;
+        }
+        public int GetActiveLoanCount()
+        {
+            const string query = "SELECT COUNT(*) FROM dbo.Loans WHERE LoanStatus = 'Active';";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                connection.Open();
+                return Convert.ToInt32(command.ExecuteScalar());
+            }
+        }
+
+        public int GetOverdueLoanCount()
+        {
+            const string query = @"
+                SELECT COUNT(*)
+                FROM dbo.Loans AS l
+                WHERE l.LoanStatus IN ('Active', 'Overdue')
+                  AND l.OutstandingBalance > 0
+                  AND EXISTS
+                  (
+                      SELECT 1
+                      FROM dbo.PaymentSchedules AS ps
+                      WHERE ps.LoanId = l.LoanId
+                        AND ps.DueDate < CONVERT(date, GETDATE())
+                        AND ps.AmountPaid < ps.TotalDue
+                  );";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                connection.Open();
+                return Convert.ToInt32(command.ExecuteScalar());
+            }
+        }
+
+        public List<OverdueLoanRecord> GetOverdueLoanPreview()
+        {
+            const string query = @"
+                SELECT TOP (5)
+                    COALESCE(
+                        NULLIF(LTRIM(RTRIM(c.Fullname)), ''),
+                        'Unavailable') AS BorrowerFullName,
+                    SUM(CAST(ps.TotalDue - ps.AmountPaid AS decimal(38, 2))) AS OverdueAmount,
+                    DATEDIFF(
+                        day,
+                        MIN(CONVERT(date, ps.DueDate)),
+                        CONVERT(date, GETDATE())) AS DaysLate
+                FROM dbo.Loans AS l
+                INNER JOIN dbo.PaymentSchedules AS ps
+                    ON ps.LoanId = l.LoanId
+                LEFT JOIN dbo.Customers AS c
+                    ON c.CustomerId = l.CustomerId
+                WHERE l.LoanStatus IN ('Active', 'Overdue')
+                  AND l.OutstandingBalance > 0
+                  AND ps.DueDate < CONVERT(date, GETDATE())
+                  AND ps.AmountPaid < ps.TotalDue
+                GROUP BY l.LoanId, c.Fullname
+                ORDER BY DaysLate DESC, l.LoanId ASC;";
+
+            List<OverdueLoanRecord> records = new List<OverdueLoanRecord>();
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                connection.Open();
+
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        records.Add(new OverdueLoanRecord
+                        {
+                            BorrowerFullName = reader["BorrowerFullName"] == DBNull.Value
+                                ? "Unavailable"
+                                : Convert.ToString(reader["BorrowerFullName"]),
+                            OverdueAmount = Convert.ToDecimal(reader["OverdueAmount"]),
+                            DaysLate = Convert.ToInt32(reader["DaysLate"])
+                        });
+                    }
+                }
+            }
+
+            return records;
+        }
+
+        public decimal GetTotalDisbursedAmount()
+        {
+            const string query = @"
+                SELECT COALESCE(
+                    SUM(CAST(LoanAmount AS decimal(38, 2))),
+                    CAST(0 AS decimal(38, 2)))
+                FROM dbo.Loans
+                WHERE DisbursementDate IS NOT NULL
+                  AND DisbursedBy IS NOT NULL
+                  AND LoanStatus IN ('Active', 'Overdue', 'Defaulted', 'Fully Paid');";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                connection.Open();
+                return Convert.ToDecimal(command.ExecuteScalar());
+            }
+        }
+
+        public Dictionary<DateTime, decimal> GetMonthlyDisbursementTotals(
+            DateTime startDate,
+            DateTime endDateExclusive)
+        {
+            if (startDate.Date >= endDateExclusive.Date)
+            {
+                throw new ArgumentException(
+                    "The end date must be later than the start date.",
+                    nameof(endDateExclusive));
+            }
+
+            const string query = @"
+                SELECT
+                    YEAR(DisbursementDate) AS ReportYear,
+                    MONTH(DisbursementDate) AS ReportMonth,
+                    SUM(CAST(LoanAmount AS decimal(38, 2))) AS Amount
+                FROM dbo.Loans
+                WHERE DisbursementDate >= @StartDate
+                  AND DisbursementDate < @EndDateExclusive
+                  AND DisbursementDate IS NOT NULL
+                  AND DisbursedBy IS NOT NULL
+                  AND LoanStatus IN ('Active', 'Overdue', 'Defaulted', 'Fully Paid')
+                GROUP BY YEAR(DisbursementDate), MONTH(DisbursementDate)
+                ORDER BY ReportYear, ReportMonth;";
+
+            Dictionary<DateTime, decimal> totals = new Dictionary<DateTime, decimal>();
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                command.Parameters.Add("@StartDate", SqlDbType.Date).Value = startDate.Date;
+                command.Parameters.Add("@EndDateExclusive", SqlDbType.Date).Value = endDateExclusive.Date;
+                connection.Open();
+
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        DateTime month = new DateTime(
+                            reader.GetInt32(0),
+                            reader.GetInt32(1),
+                            1);
+                        totals.Add(month, reader.GetDecimal(2));
+                    }
+                }
+            }
+
+            return totals;
+        }
+
+        public LoanPortfolioStatusSummary GetPortfolioStatusSummary()
+        {
+            const string query = @"
+                WITH EligibleLoans AS
+                (
+                    SELECT
+                        LoanId,
+                        LoanStatus,
+                        OutstandingBalance,
+                        DisbursementDate,
+                        DisbursedBy
+                    FROM dbo.Loans
+                    WHERE DisbursementDate IS NOT NULL
+                      AND DisbursedBy IS NOT NULL
+                      AND LoanStatus IN ('Active', 'Overdue', 'Defaulted', 'Fully Paid')
+                ),
+                ScheduleSummary AS
+                (
+                    SELECT
+                        ps.LoanId,
+                        COUNT(*) AS ScheduleCount,
+                        MAX(CASE
+                            WHEN ps.DueDate < CONVERT(date, GETDATE())
+                             AND ps.AmountPaid < ps.TotalDue THEN 1
+                            ELSE 0
+                        END) AS HasUnsettledPastDueInstallment,
+                        MAX(CASE
+                            WHEN ps.TotalDue < 0
+                              OR ps.AmountPaid < 0
+                              OR ps.AmountPaid > ps.TotalDue THEN 1
+                            ELSE 0
+                        END) AS HasInvalidScheduleBalance
+                    FROM dbo.PaymentSchedules AS ps
+                    INNER JOIN EligibleLoans AS e
+                        ON e.LoanId = ps.LoanId
+                    GROUP BY ps.LoanId
+                ),
+                LoanFacts AS
+                (
+                    SELECT
+                        e.LoanId,
+                        e.LoanStatus,
+                        e.OutstandingBalance,
+                        e.DisbursementDate,
+                        e.DisbursedBy,
+                        COALESCE(s.ScheduleCount, 0) AS ScheduleCount,
+                        COALESCE(s.HasUnsettledPastDueInstallment, 0) AS HasUnsettledPastDueInstallment,
+                        COALESCE(s.HasInvalidScheduleBalance, 0) AS HasInvalidScheduleBalance
+                    FROM EligibleLoans AS e
+                    LEFT JOIN ScheduleSummary AS s
+                        ON s.LoanId = e.LoanId
+                ),
+                ClassifiedLoans AS
+                (
+                    SELECT
+                        CASE
+                            WHEN LoanStatus = 'Fully Paid' THEN 'Fully Paid'
+                            WHEN LoanStatus = 'Defaulted' THEN 'Defaulted'
+                            WHEN LoanStatus IN ('Active', 'Overdue')
+                             AND OutstandingBalance > 0
+                             AND HasUnsettledPastDueInstallment = 1 THEN 'Overdue'
+                            WHEN LoanStatus = 'Active'
+                             AND OutstandingBalance > 0
+                             AND ScheduleCount > 0
+                             AND HasUnsettledPastDueInstallment = 0
+                             AND HasInvalidScheduleBalance = 0 THEN 'Current'
+                            ELSE 'Unclassified'
+                        END AS Category
+                    FROM LoanFacts
+                ),
+                PortfolioCounts AS
+                (
+                    SELECT
+                        COUNT(*) AS TotalDisbursedLoanCount,
+                        COALESCE(SUM(CASE WHEN Category = 'Current' THEN 1 ELSE 0 END), 0) AS CurrentLoanCount,
+                        COALESCE(SUM(CASE WHEN Category = 'Overdue' THEN 1 ELSE 0 END), 0) AS OverdueLoanCount,
+                        COALESCE(SUM(CASE WHEN Category = 'Fully Paid' THEN 1 ELSE 0 END), 0) AS FullyPaidLoanCount,
+                        COALESCE(SUM(CASE WHEN Category = 'Defaulted' THEN 1 ELSE 0 END), 0) AS DefaultedLoanCount,
+                        COALESCE(SUM(CASE WHEN Category = 'Unclassified' THEN 1 ELSE 0 END), 0) AS UnclassifiedLoanCount
+                    FROM ClassifiedLoans
+                ),
+                DisbursementDataIssues AS
+                (
+                    SELECT
+                        COALESCE(SUM(CASE
+                            WHEN (DisbursementDate IS NULL AND DisbursedBy IS NOT NULL)
+                              OR (DisbursementDate IS NOT NULL AND DisbursedBy IS NULL)
+                            THEN 1 ELSE 0
+                        END), 0) AS IncompleteDisbursementMarkerCount,
+                        COALESCE(SUM(CASE
+                            WHEN DisbursementDate IS NOT NULL
+                             AND DisbursedBy IS NOT NULL
+                             AND (LoanStatus IS NULL
+                               OR LoanStatus NOT IN ('Active', 'Overdue', 'Defaulted', 'Fully Paid'))
+                            THEN 1 ELSE 0
+                        END), 0) AS UnsupportedDisbursementStatusCount
+                    FROM dbo.Loans
+                )
+                SELECT
+                    p.TotalDisbursedLoanCount,
+                    p.CurrentLoanCount,
+                    p.OverdueLoanCount,
+                    p.FullyPaidLoanCount,
+                    p.DefaultedLoanCount,
+                    p.UnclassifiedLoanCount,
+                    d.IncompleteDisbursementMarkerCount,
+                    d.UnsupportedDisbursementStatusCount
+                FROM PortfolioCounts AS p
+                CROSS JOIN DisbursementDataIssues AS d;";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                connection.Open();
+
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    if (!reader.Read())
+                    {
+                        throw new InvalidOperationException(
+                            "The portfolio status summary could not be retrieved.");
+                    }
+
+                    return new LoanPortfolioStatusSummary
+                    {
+                        TotalDisbursedLoanCount = Convert.ToInt32(reader[0]),
+                        CurrentLoanCount = Convert.ToInt32(reader[1]),
+                        OverdueLoanCount = Convert.ToInt32(reader[2]),
+                        FullyPaidLoanCount = Convert.ToInt32(reader[3]),
+                        DefaultedLoanCount = Convert.ToInt32(reader[4]),
+                        UnclassifiedLoanCount = Convert.ToInt32(reader[5]),
+                        IncompleteDisbursementMarkerCount = Convert.ToInt32(reader[6]),
+                        UnsupportedDisbursementStatusCount = Convert.ToInt32(reader[7])
+                    };
+                }
+            }
+        }
+
+        public decimal GetOutstandingPrincipal()
+        {
+            const string query = @"
+                WITH PrincipalPaidByLoan AS
+                (
+                    SELECT
+                        LoanId,
+                        SUM(CAST(PrincipalPaid AS decimal(38, 2))) AS PrincipalPaid
+                    FROM dbo.Payments
+                    GROUP BY LoanId
+                )
+                SELECT COALESCE(
+                    SUM(CAST(l.LoanAmount - COALESCE(p.PrincipalPaid, 0) AS decimal(38, 2))),
+                    CAST(0 AS decimal(38, 2)))
+                FROM dbo.Loans AS l
+                LEFT JOIN PrincipalPaidByLoan AS p
+                    ON p.LoanId = l.LoanId
+                WHERE l.DisbursementDate IS NOT NULL
+                  AND l.DisbursedBy IS NOT NULL
+                  AND l.LoanStatus IN ('Active', 'Overdue', 'Defaulted');";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                connection.Open();
+                return Convert.ToDecimal(command.ExecuteScalar());
+            }
+        }
+
+        public int GetPendingLoanCount()
+        {
+            const string query = "SELECT COUNT(*) FROM dbo.Loans WHERE LoanStatus = 'Pending';";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                connection.Open();
+                return Convert.ToInt32(command.ExecuteScalar());
+            }
+        }
+
+        public int GetPaymentsDueTodayLoanCount()
+        {
+            const string query = @"
+                SELECT COUNT(*)
+                FROM dbo.Loans AS l
+                WHERE l.LoanStatus = 'Active'
+                  AND l.OutstandingBalance > 0
+                  AND EXISTS
+                  (
+                      SELECT 1
+                      FROM dbo.PaymentSchedules AS ps
+                      WHERE ps.LoanId = l.LoanId
+                        AND ps.DueDate = CONVERT(date, GETDATE())
+                        AND ps.AmountPaid < ps.TotalDue
+                  );";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                connection.Open();
+                return Convert.ToInt32(command.ExecuteScalar());
+            }
+        }
+
         public List<Loan> GetPendingLoans()
         {
             List<Loan> loans = new List<Loan>();
@@ -1060,6 +1489,47 @@ namespace LendingSystem.Data
             }
 
             return loans;
+        }
+
+        public List<Loan> GetDisbursedLoans()
+        {
+            List<Loan> loans = new List<Loan>();
+
+            const string query = @"
+                SELECT " + LoanSelectColumns + @"
+                FROM dbo.Loans
+                WHERE DisbursementDate IS NOT NULL
+                  AND DisbursedBy IS NOT NULL
+                  AND LoanStatus IN ('Active', 'Overdue', 'Defaulted', 'Fully Paid')
+                ORDER BY DisbursementDate DESC, LoanId DESC;";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                connection.Open();
+
+                using (SqlDataReader reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        loans.Add(ReadLoan(reader));
+                    }
+                }
+            }
+
+            return loans;
+        }
+
+        public DateTime GetDatabaseCurrentDateTime()
+        {
+            const string query = "SELECT SYSDATETIME();";
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                connection.Open();
+                return Convert.ToDateTime(command.ExecuteScalar());
+            }
         }
 
         private Loan ReadLoan(SqlDataReader reader)
@@ -1088,7 +1558,10 @@ namespace LendingSystem.Data
                 DisbursementDate = reader["DisbursementDate"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["DisbursementDate"]),
                 FullyPaidDate = reader["FullyPaidDate"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(reader["FullyPaidDate"]),
                 Remarks = reader["Remarks"] == DBNull.Value ? null : reader["Remarks"].ToString(),
-                DisbursedBy = reader["DisbursedBy"] == DBNull.Value ? (int?)null : Convert.ToInt32(reader["DisbursedBy"])
+                DisbursedBy = reader["DisbursedBy"] == DBNull.Value ? (int?)null : Convert.ToInt32(reader["DisbursedBy"]),
+                ReleaseMethod = reader["ReleaseMethod"] as string,
+                DisbursementReference = reader["DisbursementReference"] as string,
+                DisbursementRemarks = reader["DisbursementRemarks"] as string
             };
         }
     }

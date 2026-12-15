@@ -87,6 +87,7 @@ public void Add(LoanApplicationDocument document)
             INSERT INTO dbo.LoanApplicationDocuments
                 (ApplicationId, LoanProductDocumentId, DocumentNameSnapshot,
                  IsRequiredSnapshot, ReviewStatus, IsSubmitted, SubmittedAt, Remarks)
+            OUTPUT INSERTED.LoanApplicationDocumentId
             SELECT
                 @ApplicationId,
                 lpd.LoanProductDocumentId,
@@ -113,7 +114,7 @@ public void Add(LoanApplicationDocument document)
                 (object)document.Remarks ?? DBNull.Value;
 
             connection.Open();
-            if (command.ExecuteNonQuery() != 1)
+            if (AuditWriter.Document.Insert(command, "Add application document") <= 0)
             {
                 throw new InvalidOperationException("The loan product document was not found.");
             }
@@ -148,7 +149,7 @@ public void Update(LoanApplicationDocument document)
                 document.LoanApplicationDocumentId;
 
             connection.Open();
-            command.ExecuteNonQuery();
+            AuditWriter.Document.Change(command, "Review document", document.LoanApplicationDocumentId);
         }
         
     }
@@ -167,7 +168,7 @@ public void Delete(int loanApplicationDocumentId)
                 loanApplicationDocumentId;
 
             connection.Open();
-            command.ExecuteNonQuery();
+            AuditWriter.Document.Change(command, "Delete application document", loanApplicationDocumentId);
         }
     }
 }

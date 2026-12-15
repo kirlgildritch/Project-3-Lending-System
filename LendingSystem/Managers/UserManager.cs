@@ -3,10 +3,14 @@ using LendingSystem.Models;
 using LendingSystem.Security;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 namespace LendingSystem.Managers
 {
     public class UserManager
     {
+        public static ReadOnlyCollection<string> AllowedRoles { get; } =
+            Array.AsReadOnly(new[] { "Admin", "Loan Officer", "Cashier/Teller", "Borrower" });
+
         private readonly IUserRepository _repository;
         private readonly PasswordHasher _passwordHasher;
 
@@ -43,23 +47,26 @@ namespace LendingSystem.Managers
 
             User user = _repository.GetByUsername(username.Trim());
 
-            if (user == null || !user.IsActive)
+            if (user == null || !user.IsActive ||
+                !_passwordHasher.VerifyPassword(password, user.PasswordHash))
+            {
+                _repository.RecordFailedLogin();
                 return null;
+            }
 
-            bool isPasswordValid =
-                _passwordHasher.VerifyPassword(password, user.PasswordHash);
-
-            if (!isPasswordValid)
+            if (!_repository.UpdateLastLogin(user.UserId))
                 return null;
-
-            _repository.UpdateLastLogin(user.UserId);
-
 
             user.PasswordHash = null;
 
             return user;
         }
 
+
+        public void RecordSignOut(int userId)
+        {
+            _repository.RecordSignOut(userId);
+        }
 
         public bool ChangePassword(
             int userId,
@@ -97,7 +104,7 @@ namespace LendingSystem.Managers
 
             ValidateUser(user, false);
 
-            return _repository.Update(user);
+            return _repository.UpdatePassword(userId, user.PasswordHash, userId);
         }
 
 
@@ -258,11 +265,17 @@ namespace LendingSystem.Managers
             if (!isNew && user.UserId <= 0)
                 throw new ArgumentException("Invalid user ID.");
 
-            if (string.IsNullOrWhiteSpace(user.FullName))
-                throw new ArgumentException("Full name is required.");
+            user.FirstName = CustomerManager.NormalizeWhitespace(user.FirstName);
+            user.MiddleName = CustomerManager.NormalizeWhitespace(user.MiddleName);
+            user.LastName = CustomerManager.NormalizeWhitespace(user.LastName);
 
-            if (user.FullName.Length > 150)
-                throw new ArgumentException("Full name cannot exceed 150 characters.");
+            if (string.IsNullOrWhiteSpace(user.FirstName) ||
+                string.IsNullOrWhiteSpace(user.LastName))
+                throw new ArgumentException("First name and last name are required.");
+
+            if (user.FirstName.Length > 75 || (user.MiddleName != null && user.MiddleName.Length > 75) || user.LastName.Length > 75 ||
+                user.FullName.Length > 150)
+                throw new ArgumentException("Each name field must be 75 characters or fewer and the combined name cannot exceed 150 characters.");
 
             if (string.IsNullOrWhiteSpace(user.Username))
                 throw new ArgumentException("Username is required.");
@@ -276,21 +289,13 @@ namespace LendingSystem.Managers
             if (user.PasswordHash.Length > 255)
                 throw new ArgumentException("Password hash cannot exceed 255 characters.");
 
-            string[] allowedRoles =
-            {
-                "Admin",
-                "Loan Officer",
-                "Cashier/Teller",
-                "Borrower"
-            };
-
             if (string.IsNullOrWhiteSpace(user.Role))
                 throw new ArgumentException("User role is required.");
 
             if (user.Role.Length > 30)
                 throw new ArgumentException("User role cannot exceed 30 characters.");
 
-            if (Array.IndexOf(allowedRoles, user.Role) < 0)
+            if (!AllowedRoles.Contains(user.Role))
                 throw new ArgumentException("Invalid user role.");
 
             if (user.MaxApprovalAmount < 0)
@@ -434,7 +439,7 @@ namespace LendingSystem.Managers
 
             ValidateUser(targetUser, false);
 
-            return _repository.Update(targetUser);
+            return _repository.UpdatePassword(targetUserId, targetUser.PasswordHash, adminUserId);
         }
     }
 }
