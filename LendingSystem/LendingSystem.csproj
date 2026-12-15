@@ -241,12 +241,6 @@
     <Compile Include="Forms\Administration\ResetPasswordForm.Designer.cs">
       <DependentUpon>ResetPasswordForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\Administration\ReviewBorrowerRegistrationForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\Administration\ReviewBorrowerRegistrationForm.Designer.cs">
-      <DependentUpon>ReviewBorrowerRegistrationForm.cs</DependentUpon>
-    </Compile>
     <Compile Include="Forms\Administration\UserFormSupport.cs" />
     <Compile Include="Forms\Authentication\LoginForm.cs">
       <SubType>Form</SubType>
@@ -371,24 +365,6 @@
     <Compile Include="Forms\LoanApplications\ConditionalApprovalForm.Designer.cs">
       <DependentUpon>ConditionalApprovalForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\LoanApplications\OnlineLoanSubmissionForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\LoanApplications\OnlineLoanSubmissionForm.Designer.cs">
-      <DependentUpon>OnlineLoanSubmissionForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\LoanApplications\ReviewOnlineSubmissionForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\LoanApplications\ReviewOnlineSubmissionForm.Designer.cs">
-      <DependentUpon>ReviewOnlineSubmissionForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\LoanApplications\SubmissionHistoryForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\LoanApplications\SubmissionHistoryForm.Designer.cs">
-      <DependentUpon>SubmissionHistoryForm.cs</DependentUpon>
-    </Compile>
     <Compile Include="Forms\LoanProducts\LoanProductDetailsForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -456,12 +432,6 @@
     <Compile Include="Forms\LoanApplications\Views\LoanApplicationEntryView.Designer.cs">
       <DependentUpon>LoanApplicationEntryView.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\LoanApplications\Views\ApplicationInfoView.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="Forms\LoanApplications\Views\ApplicationInfoView.Designer.cs">
-      <DependentUpon>ApplicationInfoView.cs</DependentUpon>
-    </Compile>
     <Compile Include="Forms\LoanApplications\Views\LoanApplicationEvaluationView.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -490,12 +460,6 @@
     <Compile Include="Forms\LoanApplications\Views\ApprovalHistoryView.Designer.cs">
       <DependentUpon>ApprovalHistoryView.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\Servicing\LoanDisbursementForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\Servicing\LoanDisbursementForm.Designer.cs">
-      <DependentUpon>LoanDisbursementForm.cs</DependentUpon>
-    </Compile>
     <Compile Include="Forms\Servicing\NewLoanDisbursementForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -522,12 +486,6 @@
     </Compile>
     <Compile Include="Forms\Servicing\RepaymentScheduleForm.Designer.cs">
       <DependentUpon>RepaymentScheduleForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\Servicing\PaymentProcessingForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\Servicing\PaymentProcessingForm.Designer.cs">
-      <DependentUpon>PaymentProcessingForm.cs</DependentUpon>
     </Compile>
     <Compile Include="Forms\Servicing\NewPaymentProcessingForm.cs">
       <SubType>Form</SubType>
@@ -579,12 +537,6 @@
     </Compile>
     <Compile Include="Forms\LoanApplications\NewManagementApprovalConditionForm.Designer.cs">
       <DependentUpon>NewManagementApprovalConditionForm.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\Administration\UserForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\Administration\UserForm.Designer.cs">
-      <DependentUpon>UserForm.cs</DependentUpon>
     </Compile>
     <Compile Include="Managers\*.cs" />
     <Compile Include="Data\*.cs" />
@@ -690,9 +642,6 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\LoanProducts\Views\ProductDocumentsView.resx">
       <DependentUpon>ProductDocumentsView.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Forms\Administration\UserForm.resx">
-      <DependentUpon>UserForm.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Forms\Servicing\NewPaymentProcessingForm.resx">
       <DependentUpon>NewPaymentProcessingForm.cs</DependentUpon>
