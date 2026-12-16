@@ -65,6 +65,12 @@ The ERD shows how the main database entities relate. The data dictionary lists t
 
 The penalty assessment job can be run manually by launching the application executable with `--run-penalty-job`.
 
+## Database backup
+
+The project includes a SQL Server backup of the demo database: [LendingSystemDB.bak](LendingSystem/Database/Backups/LendingSystemDB.bak). It contains fictional sample records for demonstrating the system and its required database structure.
+
+To restore it in SQL Server Management Studio, right-click **Databases**, select **Restore Database**, choose **Device**, browse to the `.bak` file, and start the restore. If SQL Server reports that the database files cannot be created at their saved locations, choose **Files** in the restore window and set paths available to your SQL Server instance.
+
 ## Project documentation
 
 | Document | Description |
