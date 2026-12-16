@@ -26,6 +26,7 @@ The system is intended for three staff roles: administrators, loan officers, and
 - [Project description](project-description.md): purpose, objectives, scope, users, features, architecture, and technologies.
 - [Use case diagram](use-case-diagram.md): functions associated with each staff role and the penalty-job operator.
 - [Entity relationship diagram](entity-relationship-diagram.md): the main data entities and their relationships.
+- [SQL Server data dictionary](data-dictionary.md): exact column types, nullability, keys, identities, defaults, and computed expressions.
 - [Class diagram](class-diagram.md): representative application classes and their relationships.
 
 ## System scope

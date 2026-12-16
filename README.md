@@ -49,6 +49,13 @@ Access to application functions is controlled by role and, for approvals, the us
 - Microsoft SQL Server through `Microsoft.Data.SqlClient`
 - Krypton Toolkit controls
 
+## Database structure and schema design
+
+The ERD shows how the main database entities relate. The data dictionary lists the SQL Server columns, exact data types, nullability, primary and foreign keys, identity settings, defaults, and computed expressions from the local `LendingSystemDB` schema.
+
+- [Entity relationship diagram](docs/entity-relationship-diagram.md)
+- [SQL Server data dictionary](docs/data-dictionary.md)
+
 ## Getting started
 
 1. Open `LendingSystem.slnx` in Visual Studio on Windows.
@@ -66,6 +73,7 @@ The penalty assessment job can be run manually by launching the application exec
 | [Project description](docs/project-description.md) | Objectives, users, scope, architecture, and technologies. |
 | [Use case diagram](docs/use-case-diagram.md) | Staff roles and system functions. |
 | [Entity relationship diagram](docs/entity-relationship-diagram.md) | Main data entities and relationships. |
+| [SQL Server data dictionary](docs/data-dictionary.md) | Exact SQL column definitions, keys, defaults, and computed expressions. |
 | [Class diagram](docs/class-diagram.md) | Representative implementation classes and dependencies. |
 
 ## Project scope
