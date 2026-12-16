@@ -1,6 +1,7 @@
 using LendingSystem.Managers;
 using LendingSystem.Models;
 using System;
+using System.Collections.Generic;
 using System.Windows.Forms;
 
 namespace LendingSystem.Forms.Customers
@@ -35,11 +36,31 @@ namespace LendingSystem.Forms.Customers
                 btnInvite.Enabled = linkedAccount == null ||
                     (linkedAccount.IsActive && !linkedAccount.EmailVerifiedAt.HasValue);
                 btnInvite.Values.Text = linkedAccount == null ? "Invite to Portal" : "Resend Invitation";
+                ShowLinkedAccount();
             }
             catch (Exception ex)
             {
                 btnInvite.Enabled = false;
                 ShowError(ex, "Unable to load the linked portal account.");
+            }
+        }
+
+        private void ShowLinkedAccount()
+        {
+            dgvAccounts.DataSource = linkedAccount == null
+                ? null
+                : new List<BorrowerPortalAccount> { linkedAccount };
+
+            dgvAccounts.ClearSelection();
+            if (dgvAccounts.Rows.Count > 0)
+            {
+                dgvAccounts.Rows[0].Selected = true;
+                dgvAccounts.CurrentCell = dgvAccounts.Rows[0].Cells[0];
+            }
+            else
+            {
+                btnViewProfile.Enabled = false;
+                btnLink.Enabled = false;
             }
         }
 

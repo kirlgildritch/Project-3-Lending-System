@@ -23,7 +23,7 @@ namespace LendingSystem.Forms.Customers
             lblNote.Location = new Point(20, 52); lblNote.Size = new Size(770, 42); lblNote.AutoSize = false;
             dgvComparison.Location = new Point(20, 104); dgvComparison.Size = new Size(780, 300);
             dgvComparison.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            dgvComparison.ReadOnly = true; dgvComparison.AllowUserToAddRows = false; dgvComparison.AllowUserToDeleteRows = false;
+            dgvComparison.ReadOnly = false; dgvComparison.AllowUserToAddRows = false; dgvComparison.AllowUserToDeleteRows = false;
             dgvComparison.MultiSelect = false; dgvComparison.RowHeadersVisible = false; dgvComparison.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
             dgvComparison.DefaultCellStyle.WrapMode = DataGridViewTriState.True; dgvComparison.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvComparison.Columns.Add(new KryptonDataGridViewCheckBoxColumn { HeaderText = "Accept", Name = "colAccept", Width = 65 });
