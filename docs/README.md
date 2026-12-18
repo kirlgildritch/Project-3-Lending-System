@@ -1,20 +1,34 @@
-# Lending System documentation
+<div align="center">
+  <img src="assets/sprout-readme.png" alt="Lending System logo" width="88" />
+  <h1>Lending System</h1>
+  <p><strong>Project Documentation</strong></p>
+</div>
 
-This documentation describes the current checked-out C# Windows desktop application and its SQL Server access. It is based on the source, project file, configuration, and SQL scripts in this repository; it is not a runtime verification of a deployed database.
+---
 
-- [Project description](project-description.md): purpose, scope, architecture, and current workflows.
-- [Class diagram](class-diagram.md): principal implementation classes and their relationships.
-- [Use case diagram](use-case-diagram.md): actions available to the desktop application's roles.
-- [Entity relationship diagram](entity-relationship-diagram.md): database entities referenced by the application and scripts.
+## Project overview
 
-## Current implementation at a glance
+The Lending System is a Windows desktop application for managing lending-office operations. It organizes customer and loan-product records, loan applications and decisions, disbursements, repayments, penalties, cashier activity, and administrative monitoring in one staff workflow.
 
-The application is a C# WinForms desktop client targeting .NET Framework 4.8. It connects to SQL Server database `LendingSystemDB` using the `LendingSystem` connection string in `LendingSystem/App.config` and Windows integrated security.
+The system is intended for three staff roles: administrators, loan officers, and cashiers/tellers. Access to functions is controlled by role. The application is built with C# Windows Forms and stores operational records in Microsoft SQL Server.
 
-Current staff workflows cover authentication and user administration; customer and loan-product maintenance; loan application entry, document review, evaluation, and approval; loan release; payment recording and allocation; penalty assessment; portfolio and cashier dashboards; cashier daily reports; and administrative audit-log review. Cashiers can print payment receipts, disbursement vouchers, and daily reports. Staff can invite, import, and link borrower portal accounts from customer workflows.
+## Main workflow
 
-The repository also contains borrower portal account and online-submission models, managers, repositories, and SQL usage. Borrower-facing portal screens are absent from the current project files, and the desktop navigation does not expose online-submission review; this documentation therefore does not describe borrower self-service as a currently accessible desktop use case.
+1. Staff maintain customer records and configure loan products, terms, and document requirements.
+2. A loan officer records an application and supporting information.
+3. Staff review documents, evaluate repayment capacity, and record approval decisions and conditions.
+4. An approved loan is released and a repayment schedule is generated.
+5. Cashiers record payments; the system allocates amounts to applicable charges, interest, and principal.
+6. The system tracks overdue installments and assesses penalties. Staff can also review portfolio, cashier, and audit information.
 
-## Database documentation limits
+## Documentation sections
 
-The database folder contains incremental migration scripts and a demo reset/seed script, but no complete initial schema or database backup. The ERD combines explicit DDL in the migrations with table and column usage in current repository queries. Verify the complete schema, constraints, data types, and cardinalities against the deployed SQL Server database before using the diagram as a deployment specification.
+- [Project description](project-description.md): purpose, objectives, scope, users, features, architecture, and technologies.
+- [Use case diagram](use-case-diagram.md): functions associated with each staff role and the penalty-job operator.
+- [Entity relationship diagram](entity-relationship-diagram.md): the main data entities and their relationships.
+- [SQL Server data dictionary](data-dictionary.md): exact column types, nullability, keys, identities, defaults, and computed expressions.
+- [Class diagram](class-diagram.md): representative application classes and their relationships.
+
+## System scope
+
+The desktop application supports staff workflows, including inviting, importing, and linking borrower portal accounts. Borrower-facing portal screens and online-submission review are outside the desktop application's user interface. Cash reconciliation is a temporary calculation and is not saved. Penalty assessment is available through a command-line job; automatic scheduling depends on the operating environment.

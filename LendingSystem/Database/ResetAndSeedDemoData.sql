@@ -211,17 +211,31 @@ BEGIN TRY
     INSERT dbo.LoanProducts
         (LoanProductId, ProductName, InterestRate, InterestType, InterestMethod, ServiceCharge,
          MinimumAmount, MaximumAmount, GracePeriodDays, PenaltyRate, IsActive, RequiresCollateral)
-    VALUES (1, N'Demo Personal Loan', 12, N'Fixed', N'Flat Rate', 120, 1000, 100000, 7, 2, 1, 0);
+    VALUES
+        (1, N'Demo Personal Loan', 12, N'Fixed', N'Flat Rate', 120, 1000, 100000, 7, 2, 1, 0),
+        (2, N'Emergency Loan', 18, N'Fixed', N'Flat Rate', 100, 1000, 30000, 5, 2, 1, 0),
+        (3, N'Education Loan', 10, N'Fixed', N'Flat Rate', 150, 5000, 80000, 7, 2, 1, 0),
+        (4, N'Small Business Loan', 14, N'Fixed', N'Flat Rate', 300, 10000, 200000, 7, 2, 1, 0);
     SET IDENTITY_INSERT dbo.LoanProducts OFF;
 
     SET IDENTITY_INSERT dbo.LoanProductTerms ON;
     INSERT dbo.LoanProductTerms (LoanProductTermId, LoanProductId, TermMonths)
-    VALUES (1, 1, 3), (2, 1, 6), (3, 1, 12);
+    VALUES
+        (1, 1, 3), (2, 1, 6), (3, 1, 12),
+        (4, 2, 3), (5, 2, 6),
+        (6, 3, 6), (7, 3, 12), (8, 3, 18),
+        (9, 4, 6), (10, 4, 12), (11, 4, 24);
     SET IDENTITY_INSERT dbo.LoanProductTerms OFF;
 
     SET IDENTITY_INSERT dbo.LoanProductDocuments ON;
     INSERT dbo.LoanProductDocuments (LoanProductDocumentId, LoanProductId, DocumentName, IsRequired)
-    VALUES (1, 1, N'Government-issued ID', 1), (2, 1, N'Proof of income', 1);
+    VALUES
+        (1, 1, N'Government-issued ID', 1), (2, 1, N'Proof of income', 1),
+        (3, 2, N'Government-issued ID', 1), (4, 2, N'Proof of income', 1),
+        (5, 3, N'Government-issued ID', 1), (6, 3, N'Proof of enrollment', 1),
+        (7, 3, N'Proof of income', 1),
+        (8, 4, N'Government-issued ID', 1), (9, 4, N'Business permit', 1),
+        (10, 4, N'Proof of income', 1);
     SET IDENTITY_INSERT dbo.LoanProductDocuments OFF;
 
     SET IDENTITY_INSERT dbo.LoanApplications ON;

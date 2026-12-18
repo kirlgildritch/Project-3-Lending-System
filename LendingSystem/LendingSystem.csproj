@@ -658,6 +658,26 @@
       <DependentUpon>ThemePreviewForm.cs</DependentUpon>
     </EmbeddedResource>
     <None Include="bin\Debug\LendingSystem.exe.config" />
+    <None Include="BorrowerPortal\api\login.php" />
+    <None Include="BorrowerPortal\api\logout.php" />
+    <None Include="BorrowerPortal\api\register.php" />
+    <None Include="BorrowerPortal\application-details.php" />
+    <None Include="BorrowerPortal\applications.php" />
+    <None Include="BorrowerPortal\apply.php" />
+    <None Include="BorrowerPortal\change-password.php" />
+    <None Include="BorrowerPortal\config\auth.php" />
+    <None Include="BorrowerPortal\config\database.php" />
+    <None Include="BorrowerPortal\config\mailer.php" />
+    <None Include="BorrowerPortal\dashboard.php" />
+    <None Include="BorrowerPortal\forgot-password.php" />
+    <None Include="BorrowerPortal\includes\sidebar.php" />
+    <None Include="BorrowerPortal\loan-details.php" />
+    <None Include="BorrowerPortal\my-loans.php" />
+    <None Include="BorrowerPortal\payment-history.php" />
+    <None Include="BorrowerPortal\products.php" />
+    <None Include="BorrowerPortal\profile.php" />
+    <None Include="BorrowerPortal\reset-password.php" />
+    <None Include="BorrowerPortal\verify-email.php" />
     <None Include="packages.config" />
     <None Include="Properties\Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>
@@ -674,6 +694,7 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="bin\Release\" />
+    <Folder Include="BorrowerPortal\assets\" />
     <Folder Include="Enums\" />
     <Folder Include="UserControls\" />
   </ItemGroup>
@@ -761,6 +782,17 @@
     <Content Include="bin\Debug\tr\Microsoft.Data.SqlClient.resources.dll" />
     <Content Include="bin\Debug\zh-Hans\Microsoft.Data.SqlClient.resources.dll" />
     <Content Include="bin\Debug\zh-Hant\Microsoft.Data.SqlClient.resources.dll" />
+    <Content Include="BorrowerPortal\css\application-access.css" />
+    <Content Include="BorrowerPortal\css\applications.css" />
+    <Content Include="BorrowerPortal\css\auth.css" />
+    <Content Include="BorrowerPortal\css\dashboard.css" />
+    <Content Include="BorrowerPortal\css\products.css" />
+    <Content Include="BorrowerPortal\css\profile.css" />
+    <Content Include="BorrowerPortal\index.html" />
+    <Content Include="BorrowerPortal\js\login.js" />
+    <Content Include="BorrowerPortal\js\register.js" />
+    <Content Include="BorrowerPortal\login.html" />
+    <Content Include="BorrowerPortal\register.html" />
     <Content Include="Database\AddLoanProductSnapshotColumns.sql" />
     <Content Include="Database\CreateAuditLogs.sql" />
     <Content Include="Database\AddLoanApplicationDocumentReviewAndSnapshots.sql" />
